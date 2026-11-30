@@ -1,3 +1,9 @@
+# 2026-12-01 当前规则
+
+新抽卡仅消耗站内券，代币转账流程只用于恢复历史订单。每 0.05 BNB 入金产生全体合计 1 券，按历史持仓分配。奖励比例为白 0.5%、绿 5%、蓝 10%、紫 30%、金 60%，逐张剩余余额计算。详见 backend/COUPON-ECONOMICS.zh-CN.md。
+
+部署后继续保持 DRAW_LIVE_ENABLED=false 及 DRAW_REWARD_POLICY_APPROVED=false。未完成经济规则审核前不要开放真实抽卡。后文涉及新用户支付代币的说明已过时。
+
 # PRISMVIA 前后端统一部署
 
 ## 已完成与尚未完成

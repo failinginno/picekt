@@ -7,7 +7,7 @@ before(async()=>{
  const artifact=require('./fixtures/RewardVault.json');vault=await new ethers.ContractFactory(artifact.abi,artifact.bytecode,owner).deploy(owner.address,owner.address);await vault.waitForDeployment();await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('10')})).wait();
  const compiled=require('./fixtures/PaymentToken.json');
  token=await new ethers.ContractFactory(compiled.abi,compiled.bytecode,user).deploy();await token.waitForDeployment();
- temp=fs.mkdtempSync(path.join(os.tmpdir(),'prismvia-backend-'));options={dbPath:path.join(temp,'draw.sqlite'),provider,signer:owner,chainId:1337,token:await token.getAddress(),vault:await vault.getAddress(),recipient:other.address,origin:'http://localhost',confirmations:1};service=new DrawService(options);await service.initialize();
+ temp=fs.mkdtempSync(path.join(os.tmpdir(),'prismvia-backend-'));options={paymentMode:'legacy',dbPath:path.join(temp,'draw.sqlite'),provider,signer:owner,chainId:1337,token:await token.getAddress(),vault:await vault.getAddress(),recipient:other.address,origin:'http://localhost',confirmations:1};service=new DrawService(options);await service.initialize();
 });
 after(async()=>{if(api)await new Promise(r=>api.close(r));service?.close();provider?.destroy();await rpc?.close();fs.rmSync(temp,{recursive:true,force:true});});
 async function payment(count,recipient=other.address){return(await(await token.transfer(recipient,ethers.parseEther(String(count*100000)))).wait()).hash;}
@@ -66,6 +66,42 @@ test('fusion verifies claimed rewards, isolates owners, persists one result and 
  service.fusion.rng=require('node:crypto').randomInt;
  service.close();service=new DrawService(options);await service.initialize();
  const restored=await service.fusion.inventory(user.address);assert.equal(restored.history.length,3);assert.ok(ids.every(id=>restored.spent.includes(id)));
+});
+
+test('funding issues fractional credits from historical holdings once, and coupon draws debit once without tokens',async()=>{
+ const {SCALE}=require('../backend/coupons.cjs');service.paymentMode='coupon';service.rewardPolicyApproved=false;
+ assert.equal((await service.config()).reason,'rewardPolicyPending');await assert.rejects(service.create(user.address,1),/Token payments retired/);
+ const held=await token.balanceOf(user.address),supply=await token.totalSupply(),otherHeld=await token.balanceOf(other.address);
+ await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('0.5')})).wait();
+ const first=await service.coupons.balance(user.address),expected=10n*SCALE*held/supply;assert.equal(BigInt(first.balance),expected);
+ assert.equal((await service.coupons.balance(user.address)).balance,first.balance);
+ await(await token.transfer(other.address,ethers.parseEther('1000'))).wait();
+ assert.equal((await service.coupons.balance(user.address)).balance,first.balance);
+ const otherCredits=await service.coupons.balance(other.address);assert.equal(BigInt(otherCredits.balance),10n*SCALE*otherHeld/supply);
+ await assert.rejects(service.coupons.draw(user.address,1,'7'.repeat(32)),/not open/);service.rewardPolicyApproved=true;
+ const tokenBefore=await token.balanceOf(user.address),free=await vault.availableBalance();
+ const [a,b]=await Promise.all([service.coupons.draw(user.address,5,'8'.repeat(32)),service.coupons.draw(user.address,5,'8'.repeat(32))]);assert.deepEqual(a,b);assert.equal(a.kind,'coupon');assert.equal(a.tx,null);
+ assert.equal(await token.balanceOf(user.address),tokenBefore);assert.equal(BigInt(service.coupons.account(user.address).balance),expected-5n*SCALE);
+ const cards=JSON.parse(service.db.prepare('SELECT cards FROM orders WHERE id=?').get(a.id).cards),payouts=require('../dist/reward-policy.js').allocate(free,cards.map(c=>c.tier));
+ cards.forEach((c,i)=>{assert.equal(c.amount,payouts[i].amount.toString());assert.equal(c.basis,payouts[i].basis.toString());});
+ assert.ok(cards.reduce((n,c)=>n+BigInt(c.amount),0n)<=free);assert.ok(cards.filter(c=>c.tier===4).length<=1);
+ const before=service.coupons.account(user.address).balance;const original=provider.waitForTransaction.bind(provider);provider.waitForTransaction=async()=>{throw Error('coupon reservation interruption');};
+ await assert.rejects(service.coupons.draw(user.address,1,'9'.repeat(32)));provider.waitForTransaction=original;
+ assert.equal(BigInt(service.coupons.account(user.address).balance),BigInt(before)-SCALE);
+ await service.coupons.draw(user.address,1,'9'.repeat(32));assert.equal(BigInt(service.coupons.account(user.address).balance),BigInt(before)-SCALE);
+});
+
+test('coupon ledger survives restart and authenticated HTTP retries do not debit twice',async()=>{
+ const before=service.coupons.account(user.address);service.close();service=new DrawService(options);await service.initialize();service.paymentMode='coupon';
+ assert.deepEqual(service.coupons.account(user.address),before);
+ api=await apiServer(service,{origin:'http://localhost',port:0});const base='http://127.0.0.1:'+api.address().port;
+ assert.equal((await fetch(base+'/api/coupons')).status,401);
+ const challenge=service.challenge(user.address),session=service.login(challenge.nonce,await user.signMessage(challenge.message));
+ const headers={'Content-Type':'application/json',Authorization:'Bearer '+session.token};
+ const balance=await fetch(base+'/api/coupons',{headers});assert.equal(balance.status,200);assert.equal((await balance.json()).balance,before.balance);
+ const retry=await fetch(base+'/api/coupon-draw',{method:'POST',headers,body:JSON.stringify({count:5,requestId:'8'.repeat(32)})});assert.equal(retry.status,200);assert.equal((await retry.json()).status,'ready');
+ assert.deepEqual(service.coupons.account(user.address),before);
+ await new Promise(r=>api.close(r));api=null;
 });
 
 test('unconfigured API cannot accept payment',async()=>{api=await apiServer(null,{origin:'http://localhost',port:0});const base='http://127.0.0.1:'+api.address().port;assert.equal((await(await fetch(base+'/api/config')).json()).enabled,false);assert.equal((await fetch(base+'/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,503);});

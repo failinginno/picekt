@@ -1,3 +1,16 @@
+# Current coupon runtime (2026-12-01)
+
+New draws spend wallet-bound site credits, never project tokens. Every confirmed
+0.05 BNB Funded event generates one total credit, allocated fractionally using
+historical holdings / full totalSupply at the preceding block. Contract and burn
+address shares are not redistributed. Historical RPC access is required.
+
+Reward shares are 0.5%, 5%, 10%, 30%, 60%, computed sequentially from remaining
+available funds. Existing reservations and legacy paid orders retain their amounts.
+Both DRAW_LIVE_ENABLED and DRAW_REWARD_POLICY_APPROVED default false; keep them
+false until reward economics and launch configuration have been reviewed.
+See COUPON-ECONOMICS.zh-CN.md. Earlier payment instructions below are legacy only.
+
 # Current unified runtime (2026-11-30)
 
 Use `npm run start:full` to serve the frontend, vault admin and API from one Node 24 process.

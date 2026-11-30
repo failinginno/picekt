@@ -1,8 +1,9 @@
 (function(root){
  'use strict';
- const KEY='prismvia.preview.v5',UNIT=1e9,UNIT_COST=100000,DENOMINATOR=1000000;
+ const KEY='prismvia.preview.v5',UNIT=1e9,UNIT_COST=1,COUPON_SCALE=1000000,DENOMINATOR=1000000;
  const TIERS=['common','uncommon','rare','epic','ultra'];
- const RATE_PPM=[50,80,120,200,300]; // 0.005 / 0.008 / 0.012 / 0.020 / 0.030 percent.
+ const POLICY=typeof module!=='undefined'&&module.exports?require('./reward-policy.js'):root.PrismRewardPolicy;
+ const RATE_PPM=POLICY.rates; // 0.5 / 5 / 10 / 30 / 60 percent, sequential remaining balance.
  const WEIGHTS=[740000,180000,60000,15000,5000]; // 74 / 18 / 6 / 1.5 / 0.5 percent before gold cap.
  const ART_CATALOG=typeof module!=='undefined'&&module.exports?require('./art-catalog.js'):root.PrismArtCatalog;
  const ART_BY_TIER=ART_CATALOG.artByTier;
@@ -23,14 +24,14 @@
  }
  const fresh=()=>({version:5,balance:UNIT,reserved:0,received:0,deposited:UNIT,cards:[],nextId:1,seed:20261126,
   pending:null,paused:false,retired:false,migration:null,clockOffset:0,history:[],tokenBalance:5000000,
-  tokensPaid:0,feeBalance:0,feeRecipient:null});
+  tokensPaid:0,feeBalance:0,feeRecipient:null,couponBalance:10*COUPON_SCALE,couponsUsed:0});
  class PreviewGame{
   constructor(storage,now=()=>Date.now()){
    this.storage=storage;this.now=now;this.s=fresh();
    try{
     const raw=storage?.getItem(KEY)||storage?.getItem('prismvia.preview.v4')||storage?.getItem('prismvia.preview.v3');
     const data=JSON.parse(raw||'null');
-    if(this.valid(data))this.s=data;
+    if(this.valid(data))this.s={...fresh(),...data};
     else if([3,4].includes(data?.version))this.migrate(data);
    }catch{}
   }
@@ -45,6 +46,7 @@
   }
   valid(s){
    if(!s||s.version!==5||!Array.isArray(s.cards)||!Array.isArray(s.history))return false;
+   if(s.couponBalance!==undefined&&!integer(s.couponBalance)||s.couponsUsed!==undefined&&!integer(s.couponsUsed))return false;
    if(!['balance','reserved','received','deposited','nextId','seed','clockOffset','tokenBalance','tokensPaid','feeBalance'].every(key=>integer(s[key])))return false;
    if(s.feeRecipient!==null&&!addressValid(s.feeRecipient))return false;
    if(typeof s.paused!=='boolean'||typeof s.retired!=='boolean')return false;
@@ -62,24 +64,24 @@
    if(this.s.pending)return null;
    if(![1,5].includes(count))return 'drawCountError';
    if(this.s.retired)return 'retiredError';if(this.s.paused)return 'pausedError';
-   if(amountFor(this.free(),0)<1)return 'fundError';
-   return this.s.tokenBalance<count*UNIT_COST?'tokenError':null;
+   if(this.free()<20000)return 'fundError';
+   return this.s.couponBalance<count*COUPON_SCALE?'couponError':null;
   }
   log(type,amount=0,target=''){this.s.history.unshift({type,amount,target,at:this.time()});this.s.history=this.s.history.slice(0,100);}
   draw(count=5){
    if(this.s.pending)return this.s.pending.cardIds.map(id=>this.s.cards.find(card=>card.id===id));
    const error=this.reason(count);if(error)throw Error(error);
-   const snapshot=this.free(),tiers=sampleTiers(count,()=>this.random()),cards=[];
+   const snapshot=this.free(),tiers=sampleTiers(count,()=>this.random()),cards=[];let remaining=snapshot;
    for(const tier of tiers){
     const arts=ART_BY_TIER[tier],used=cards.filter(c=>c.tier===tier).map(c=>c.artIndex),unused=arts.filter(art=>!used.includes(art));
-    const choices=unused.length?unused:arts;
+    const choices=unused.length?unused:arts;const basis=remaining,amount=amountFor(basis,tier);remaining-=amount;
     cards.push({id:this.s.nextId+cards.length,tier,artIndex:choices[Math.floor(this.random()*choices.length)],
-     amount:amountFor(snapshot,tier),source:'preview',revealed:false,redeemed:false,at:this.time(),snapshot});
+     amount,basis,source:'preview',revealed:false,redeemed:false,at:this.time(),snapshot});
    }
    const liability=sum(cards.map(c=>c.amount));
    if(liability>this.free()||cards.some(c=>c.amount<1))throw Error('fundError');
-   this.s.nextId+=count;this.s.reserved+=liability;this.s.tokenBalance-=count*UNIT_COST;
-   this.s.tokensPaid+=count*UNIT_COST;this.s.feeBalance+=count*UNIT_COST;
+   this.s.nextId+=count;this.s.reserved+=liability;this.s.couponBalance-=count*COUPON_SCALE;this.s.couponsUsed+=count;
+   
    this.s.cards.unshift(...cards);this.s.pending={cardIds:cards.map(c=>c.id),count};
    this.log('draw',liability);this.save();return cards;
   }
@@ -97,7 +99,8 @@
   finishPack(){this.s.pending=null;this.save();}
   redeem(id){const card=this.s.cards.find(c=>c.id===id);if(!card||card.redeemed)throw Error('usedError');if(!card.revealed)throw Error('revealFirst');this.s.reserved-=card.amount;this.s.balance-=card.amount;this.s.received+=card.amount;card.redeemed=true;this.log('claim',card.amount);this.save();return card.amount;}
   redeemMany(ids){const cards=[...new Set(ids)].map(id=>this.s.cards.find(c=>c.id===id));if(cards.some(c=>!c||c.redeemed))throw Error('usedError');if(cards.some(c=>!c.revealed))throw Error('revealFirst');let paid=0;for(const card of cards)paid+=this.redeem(card.id);return paid;}
-  deposit(amount){if(!integer(amount)||amount<=0||!integer(this.s.balance+amount))throw Error('amountError');this.s.balance+=amount;this.s.deposited+=amount;this.log('deposit',amount);this.save();}
+  deposit(amount){if(!integer(amount)||amount<=0||!integer(this.s.balance+amount))throw Error('amountError');this.s.balance+=amount;this.s.deposited+=amount;this.s.couponBalance+=Number(BigInt(amount)*BigInt(COUPON_SCALE)*BigInt(Math.min(this.s.tokenBalance,1000000000))/(50000000n*1000000000n));this.log('deposit',amount);this.save();}
+  addCoupons(count=5){if(!integer(count)||count<1||!integer(this.s.couponBalance+count*COUPON_SCALE))throw Error('amountError');this.s.couponBalance+=count*COUPON_SCALE;this.save();}
   addTokens(amount=5000000){if(!integer(amount)||amount<=0||!integer(this.s.tokenBalance+amount))throw Error('amountError');this.s.tokenBalance+=amount;this.save();}
   setFeeRecipient(address){if(!addressValid(address))throw Error('addressError');this.s.feeRecipient=address;this.save();}
   pause(paused){if(!paused&&(this.s.retired||this.s.migration))throw Error('retiredError');this.s.paused=paused;this.log(paused?'pause':'resume');this.save();}
@@ -107,6 +110,6 @@
   advanceDelay(){this.s.clockOffset+=172800000;this.save();}
   reset(){this.s=fresh();this.save();}
  }
- const api={PreviewGame,KEY,UNIT,UNIT_COST,TIERS,RATE_PPM,WEIGHTS,DENOMINATOR,ART_BY_TIER,amountFor,sampleTiers,fresh};
+ const api={PreviewGame,KEY,UNIT,UNIT_COST,COUPON_SCALE,TIERS,RATE_PPM,WEIGHTS,DENOMINATOR,ART_BY_TIER,amountFor,sampleTiers,fresh};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PreviewEngine=api;
 })(typeof window!=='undefined'?window:globalThis);

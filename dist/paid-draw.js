@@ -50,26 +50,7 @@ async function paidRun(fn){if(busy)return;busy=true;txStage=tr('txConfirm');rend
 async function paidReveal(id){if(!paidPack)return;const c=await paidAPI('/api/orders/'+paidPack.id+'/reveal',{cardId:id});if(c.id!==id||c.chainId!==config.chainId||c.vaultAddress?.toLowerCase()!==config.vaultAddress.toLowerCase())throw Error('Reward deployment mismatch');const chain=await client.reward(id,config.vaultAddress);const card={...c,...chain,revealed:true};paidPack.cards[paidPack.cards.findIndex(c=>c.id===id)]=card;liveCards.set(cardKey(card),card);render();}
 function paidValidate(c){return c.chainId===config.chainId&&c.vault?.toLowerCase()===config.vaultAddress.toLowerCase()&&c.token?.toLowerCase()===config.tokenAddress.toLowerCase()&&c.recipient?.toLowerCase()===config.paymentRecipient.toLowerCase();}
 async function paidStatus(){if(!paidBase())return;try{const c=await paidAPI('/api/config');paidConfig=paidValidate(c)?c:null;}catch{paidConfig=null;}render();}
-async function paidOpen(){if(!paidBase()||!paidConfig)throw Error(tr('paidDisabled'));await paidLogin();if(paidPack?.status==='ready')return paidPack;let order;
- const orders=await paidAPI('/api/orders');let saved;try{saved=JSON.parse(localStorage.getItem('prismvia.payment.'+paidAccount)||'null');}catch{}
- if(saved?.id)try{order=await paidAPI('/api/orders/'+saved.id);}catch{}
- order=order||orders.find(o=>o.status!=='ready'&&(o.tx||o.expires>Date.now()));
- if(!order)order=await paidAPI('/api/orders',{count:drawCount});paidSave({...order,tx:order.tx||saved?.tx});
- if(order.status!=='ready'){
-  let hash=order.tx||(saved?.id===order.id?saved.tx:null);
-  if(!hash){if(order.expires<Date.now())throw Error(tr('noSecondPayment'));await paidStatus();if(!paidConfig?.enabled)throw Error(tr(paidConfig?.reason&&COPY[paidConfig.reason]?paidConfig.reason:'paidDisabled'));
-   const info=await client.requireContext();if(info.account!==paidAccount)throw Error('Wallet changed');
-   // The API deployment must match this site's configured network and vault before any payment.
-   if(!paidValidate(paidConfig))throw Error('Draw service deployment mismatch');
-   if(order.count!==drawCount){drawCount=order.count;render();throw Error(tr('noSecondPayment')+' '+order.count+' × 100K');}
-   const signer=await client.provider.getSigner();const token=new ethers.Contract(paidConfig.token,['function transfer(address,uint256) returns(bool)'],signer);
-   const tx=await token.transfer(paidConfig.recipient,ethers.parseUnits(String(order.count*100000),paidConfig.decimals));hash=tx.hash;paidSave({...order,tx:hash});
-   txStage=tr('txPending');render();try{await tx.wait(paidConfig.confirmations);}catch(e){if(e.code!=='TRANSACTION_REPLACED'||e.cancelled||e.receipt?.status!==1)throw e;hash=e.replacement.hash;paidSave({...order,tx:hash});}
-  }
-  order=await paidAPI('/api/orders/'+order.id+'/submit',{tx:hash});
- }
- if((await client.requireContext()).account!==paidAccount)throw Error('Wallet changed; recover the order with the original wallet');return paidLoad(order);
-}
+async function paidOpen(){return couponOpen();}
 const previewPresentation=window.vaultUI;
 window.vaultUI={...previewPresentation,
  async prepare(){if(mode==='preview')return previewPresentation.prepare();if(busy)throw Error('Request pending');let pack;await paidRun(async()=>{pack=await paidOpen();});if(!pack||pack.status!=='ready')throw Error(tr('noSecondPayment'));selectionReady=false;document.body.classList.add('revealing');return pack.cards.map(paidVisual);},
