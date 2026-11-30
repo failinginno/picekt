@@ -432,6 +432,7 @@ hit.addEventListener('click', e => {
   if (wasDrag && e.detail) return wasDrag = false;
   if (state !== 'idle') return;
   viaKey = e.detail === 0;
+  if(viaKey) sfx?.grab();
   if (!tear.p.to) tear.dir = Math.random() < .5 ? -1 : 1;   // a press tears it for you, from either side
   start(); finish(tear.p.to ? .25 : .85);
 });
