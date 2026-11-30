@@ -454,7 +454,7 @@ try { DATA.splice(0, DATA.length, ...await window.vaultUI.prepare()); } catch(e)
   }
   spawn();
   sfx?.rip(0); sfx?.pop(!reduce);
-  if (reduce) for (const c of cards) sfx?.land(c.d.art, c.slot);
+  if (reduce) for (const c of cards) sfx?.land(c.d.tier === 'ultra' ? 'nova' : c.d.art, c.slot);
 }
 
 /* ---------- cards ---------- */
@@ -477,7 +477,7 @@ function orbit(c) {
     p.z.x=arc*100;
     p.ry.x=-155*(1-v); p.rx.x=arc*8; p.rz.x=c.rz0*(1-v)+arc*4;
     p.s.x=.94+.06*v;
-    if(u===1){c.phase='spread';c.el.classList.add('out');for(const k in p)p[k].set(.5,.22);sfx?.land(c.d.art,c.slot);}
+    if(u===1){c.phase='spread';c.el.classList.add('out');for(const k in p)p[k].set(.5,.22);sfx?.land(c.d.tier === 'ultra' ? 'nova' : c.d.art,c.slot);}
     return;
   }
 
@@ -488,7 +488,7 @@ function orbit(c) {
   p.y.x = cy * (1 - out) + f.y * out + sin * W * .2 * ring;
   p.z.x = f.z * out + sin * 300 * ring;
   p.rz.x = c.rz0 * (1 - out) + f.rz * out - cos * 8 * ring; p.ry.x = -cos * 26 * ring; p.rx.x = 7 * ring;
-  if (u === 1) { c.phase = 'spread'; c.el.classList.add('out'); for (const k in p) p[k].set(.5, .22); sfx?.land(c.d.art, c.slot); }
+  if (u === 1) { c.phase = 'spread'; c.el.classList.add('out'); for (const k in p) p[k].set(.5, .22); sfx?.land(c.d.tier === 'ultra' ? 'nova' : c.d.art, c.slot); }
 }
 function fan(c) {
   const n = cards.length; if(n === 1) return {x:0,y:-30,z:0,rz:0,s:1}; const m = c.slot - (n - 1) / 2, cw = c.el.offsetWidth, vw = innerWidth;
@@ -947,7 +947,7 @@ window.prismPresentationReveal=(id,publicCard)=>{
   await out.finished.catch(()=>{});if(!cards.includes(c))return;
   swap();
   c.face.animate([{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],{duration:430,easing:'cubic-bezier(.15,.85,.25,1)'});
-  sfx?.land(publicCard.art,c.slot);
+  sfx?.land(publicCard.tier === 'ultra' ? 'nova' : publicCard.art,c.slot);
   setTimeout(()=>c.el.classList.remove('just-revealed'),1000);
  },delay);
 };
