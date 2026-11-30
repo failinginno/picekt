@@ -190,7 +190,7 @@ i{font-style:normal}
   @starting-style{.card .face,.card .pop{opacity:0}}
 }
 </style>
-<link rel="stylesheet" href="vault.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="buddy.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="creatures.css"><meta name="description" content="PRISMVIA: five cards per pack, finite funded rounds, and transparent BNB rewards."></head>
+<link rel="stylesheet" href="vault.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="buddy.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="creatures.css"><meta name="description" content="PRISMVIA: five cards per pack, finite funded rounds, and transparent BNB rewards."><link rel="stylesheet" href="pack-motion.css?v=2"></head>
 <body data-mode="preview">
 <header class="topbar">
   <a class="brand" href="./" aria-label="PRISMVIA home"><span class="brand-mark"><span>◈</span></span><span>PRISMVIA<small>GOLDEN COMPANIONS / SERIES 01</small></span></a>
@@ -459,12 +459,12 @@ try { DATA.splice(0, DATA.length, ...await window.vaultUI.prepare()); } catch(e)
 
 /* ---------- cards ---------- */
 // the deck unwinds: the cards spiral out around the middle of the screen and orbit it, facing you, and then the ring opens out into the row
-const ORBIT = 1.45, ease = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+const ORBIT = 1.65, ease = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 function unwind() {
   spreadAt = t; scene.classList.add('flat'); sfx?.swirl(ORBIT);
   for (const c of cards) {
     const p = c.p, f = c.f = fan(c);
-    Object.assign(c, { phase: 'orbit', from: t + c.i * .03, x0: p.x.x, y0: p.y.x, vy: p.y.v, rz0: p.rz.x, even: -c.slot * 2 * Math.PI / cards.length, end: Math.PI / 2 - (c.slot - (cards.length - 1) / 2) * .55 });
+    Object.assign(c, { phase: 'orbit', from: t + c.i * .075, x0: p.x.x, y0: p.y.x, vy: p.y.v, rz0: p.rz.x, even: -c.slot * 2 * Math.PI / cards.length, end: Math.PI / 2 - (c.slot - (cards.length - 1) / 2) * .55 });
     c.landAt = c.from + ORBIT; p.s.to = f.s;
     for (const k in p) if (k !== 's') p[k].k = p[k].c = p[k].v = 0;   // from here its path is a pure function of time
   }
@@ -493,14 +493,16 @@ function orbit(c) {
 function fan(c) {
   const n = cards.length; if(n === 1) return {x:0,y:-30,z:0,rz:0,s:1}; const m = c.slot - (n - 1) / 2, cw = c.el.offsetWidth, vw = innerWidth;
   if (innerHeight > vw * 1.15) {   // a tall screen has height to spare and no width: two up, one in the middle, two down, as if tossed on a table, big enough that every character shows
-    const w = Math.min((vw - 34) / 2, (innerHeight - (vw < 760 ? 450 : 150)) / 2.72 / 1.4, cw), [X, Y, rz] = [[-1, -1, -4], [1, -1, 4], [0, 0, 0], [-1, 1, 3], [1, 1, -3]][c.slot];
-    return { x: X * (w / 2 + 5), y: -15 + Y * w * 1.4 * .86, z: X || Y ? 0 : 40, rz, s: w / cw };
+    // Two rows keep all five cards readable without reaching into the header or controls.
+    const w = Math.max(52, Math.min((vw - 48) / 3.2, (innerHeight - 310) / 3.15, cw));
+    const [X,Y,rz] = [[-1,-.5,-5],[0,-.5,0],[1,-.5,5],[-.52,.5,-3],[.52,.5,3]][c.slot];
+    return {x:X*(w+10),y:-12+Y*(w*1.4+18),z:0,rz,s:w/cw};
   }
   const s = clamp((vw - 48) / (cw * (1 + (n - 1) * 1.08)), .6, 1), w = cw * s, side = Math.min(w * 1.08, (vw - 40 - w) / (n - 1)), tight = side < w, ends = (n - 1) / 2, lean = ends * 7 * Math.PI / 180, near = 1400 / (1400 - ends * 40);
   // the end cards of a tight fan lean over and sit nearer you, so their corners reach further out than their width: draw the fan in until they stay on screen
   const gap = tight ? Math.max(6, Math.min(side, (vw / 2 - 8 - (w / 2 * Math.cos(lean) + w * .7 * Math.sin(lean)) * near) / (ends * near))) : side;
   // side by side with clear gaps when there is room; on narrow screens overlap like a hand of cards, each over the last so every name shows
-  return { x: m * gap, y: -innerHeight * .03 + m * m * (tight ? 9 : 5) * s, z: tight ? m * 40 : 0, rz: m * (tight ? 7 : 2), s };
+  return { x: m * gap, y: -innerHeight * .11 + m * m * (tight ? 9 : 5) * s, z: tight ? m * 40 : 0, rz: m * (tight ? 7 : 2), s };
 }
 // which card the pointer is on, worked out from where the cards rest and not from where they have got to: a lifted, tilted card can't slide out from
 // under the pointer and flicker, and on a tight fan every sliver showing is its own key, so a finger can strum along the row
@@ -508,13 +510,14 @@ function aimed() {
   let best = null;
   for (const c of cards) {
     if (c.phase !== 'spread') continue;
-    const f = c.f, near = 1400 / (1400 - f.z), a = f.rz * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), w = PW * .84 * f.s * near, h = w * 1.4;
+    const f = c.f, near = 1400 / (1400 - f.z), a = f.rz * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), w = c.el.offsetWidth * f.s * near, h = w * 1.4;
     const dx = pointer.x - (innerWidth / 2 + f.x * near), dy = pointer.y - (innerHeight * .4 + (innerHeight * .1 + f.y) * near), hx = (dx * cos + dy * sin) / w + .5, hy = (dy * cos - dx * sin) / h + .5;
     if (hx >= 0 && hx <= 1 && hy >= 0 && hy <= 1 && (!best || f.z >= best.f.z)) { best = c; c.hx = hx; c.hy = hy; }
   }
   return best;
 }
 function spawn() {
+  scene.dataset.count=String(DATA.length);
   // a new stack order every pack. it fans out in that order, the front card sliding off to the right first and each one under it
   // following, so the cards keep their stacking all the way out and never pass through each other
   cards = shuffle([...DATA]).map((d, i) => {
@@ -666,7 +669,7 @@ function frame(now) {
       }
     }
   }
-  if (state === 'open' && spreadAt && t > spreadAt + (reduce ? .1 : ORBIT + .3)) {
+  if (state === 'open' && spreadAt && cards.every(c=>c.phase==='spread')) {
     state = 'spread'; again.hidden = false; window.vaultUI.ready();
     if (viaKey) again.focus();
   }
@@ -922,12 +925,30 @@ muteBtn.addEventListener('click', () => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) sfx?.rip(0); });   // frames stop in a hidden tab, so nothing else would ever turn the tear down
 
+let revealQueueUntil=0;
 window.prismPresentationReveal=(id,publicCard)=>{
- const c=cards.find(card=>String(card.d.id)===String(id));if(!c)return;
- c.d=publicCard;c.el.classList.remove('mystery');c.el.classList.add(publicCard.tier);
- c.el.innerHTML=cardHTML(publicCard);c.face=c.el.querySelector('.face');c.eyes=[...c.el.querySelectorAll('.eye')];
- c.el.querySelector('.win').style.cssText=artStyle(publicCard);
- if(!reduce)c.face.animate([{opacity:.1,rotate:'y 85deg'},{opacity:1,rotate:'y 0deg'}],{duration:350,easing:'ease-out'});
+ const c=cards.find(card=>String(card.d.id)===String(id));if(!c||c.flipping)return;
+ c.flipping=true;
+ const swap=()=>{
+  c.d=publicCard;c.el.classList.remove('mystery');c.el.classList.add(publicCard.tier);
+  c.el.innerHTML=cardHTML(publicCard);c.face=c.el.querySelector('.face');c.eyes=[...c.el.querySelectorAll('.eye')];
+  c.el.querySelector('.win').style.cssText=artStyle(publicCard);
+  c.el.setAttribute('aria-label',`${publicCard.name}, ${publicCard.label}`);
+  c.el.classList.add('just-revealed');
+ };
+ if(reduce){swap();return;}
+ // Turn the identical sealed back edge-on before introducing any rarity colour.
+ const now=performance.now(),delay=Math.max(0,revealQueueUntil-now);
+ revealQueueUntil=now+delay+170;
+ setTimeout(async()=>{
+  if(!cards.includes(c))return;
+  const out=c.face.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],{duration:210,easing:'cubic-bezier(.55,0,.9,.45)',fill:'forwards'});
+  await out.finished.catch(()=>{});if(!cards.includes(c))return;
+  swap();
+  c.face.animate([{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],{duration:430,easing:'cubic-bezier(.15,.85,.25,1)'});
+  sfx?.land(publicCard.art,c.slot);
+  setTimeout(()=>c.el.classList.remove('just-revealed'),1000);
+ },delay);
 };
 measure(); enter(); requestAnimationFrame(frame);
 </script>
