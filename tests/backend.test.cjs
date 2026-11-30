@@ -42,4 +42,30 @@ test('HTTP API signs in, verifies token debit, reserves, reveals, and denies una
  const pack=await call('/api/orders/'+order.id+'/submit',{tx:hash});assert.equal(pack.status,'ready');const card=await call('/api/orders/'+order.id+'/reveal',{cardId:pack.cards[0].id});assert.equal((await vault.rewards(card.id)).amount,BigInt(card.amount));
  await new Promise(r=>api.close(r));api=null;
 });
+test('fusion verifies claimed rewards, isolates owners, persists one result and never pays new BNB',async()=>{
+ const o=await service.create(user.address,5);await service.submit(user.address,o.id,await payment(5));
+ const row=service.db.prepare('SELECT cards FROM orders WHERE id=?').get(o.id),cards=JSON.parse(row.cards).map(c=>({...c,tier:0,revealed:true}));
+ service.db.prepare('UPDATE orders SET cards=? WHERE id=?').run(JSON.stringify(cards),o.id);const ids=cards.map(c=>c.id);
+ await assert.rejects(service.fusion.fuse(user.address,ids,'1'.repeat(32)),/not claimed/);
+ await assert.rejects(service.fusion.fuse(other.address,ids,'1'.repeat(32)),/unavailable/);
+ for(const c of cards)await(await vault.connect(user).claim(c.id)).wait();
+ const reserved=await vault.totalReserved(),balance=await provider.getBalance(await vault.getAddress());service.fusion.rng=()=>1;
+ const [a,b]=await Promise.all([service.fusion.fuse(user.address,ids,'2'.repeat(32)),service.fusion.fuse(user.address,ids,'2'.repeat(32))]);
+ assert.deepEqual(a,b);assert.equal(a.success,true);assert.equal(a.card.tier,1);assert.equal(a.card.amount,'0');
+ assert.equal(await vault.totalReserved(),reserved);assert.equal(await provider.getBalance(await vault.getAddress()),balance);
+ await assert.rejects(service.fusion.fuse(user.address,ids,'3'.repeat(32)),/unavailable/);
+ const synthetic=Array.from({length:5},(_,i)=>'fusion:fixture-'+i);
+ for(const id of synthetic)service.db.prepare('INSERT INTO fusion_materials(id,address,tier,artIndex,origin) VALUES(?,?,?,?,?)').run(id,user.address,1,39,'fusion');
+ service.fusion.rng=()=>0;const failed=await service.fusion.fuse(user.address,synthetic,'4'.repeat(32));assert.equal(failed.success,false);assert.equal(failed.card,null);
+ assert.deepEqual(await service.fusion.fuse(user.address,synthetic,'4'.repeat(32)),failed);
+ const inventory=await service.fusion.inventory(user.address);assert.ok(inventory.cards.some(c=>c.id===a.card.id));assert.ok(synthetic.every(id=>inventory.spent.includes(id)));assert.equal(inventory.history.length,2);
+ const next=Array.from({length:5},(_,i)=>'fusion:upgrade-'+i);for(const id of next)service.db.prepare('INSERT INTO fusion_materials(id,address,tier,artIndex,origin) VALUES(?,?,?,?,?)').run(id,user.address,1,39,'fusion');
+ service.fusion.rng=()=>1;assert.equal((await service.fusion.fuse(user.address,next,'5'.repeat(32))).card.tier,2);
+ const gold=Array.from({length:5},(_,i)=>'fusion:gold-'+i);for(const id of gold)service.db.prepare('INSERT INTO fusion_materials(id,address,tier,artIndex,origin) VALUES(?,?,?,?,?)').run(id,user.address,4,75,'fusion');
+ await assert.rejects(service.fusion.fuse(user.address,gold,'6'.repeat(32)),/below Legendary/);
+ service.fusion.rng=require('node:crypto').randomInt;
+ service.close();service=new DrawService(options);await service.initialize();
+ const restored=await service.fusion.inventory(user.address);assert.equal(restored.history.length,3);assert.ok(ids.every(id=>restored.spent.includes(id)));
+});
+
 test('unconfigured API cannot accept payment',async()=>{api=await apiServer(null,{origin:'http://localhost',port:0});const base='http://127.0.0.1:'+api.address().port;assert.equal((await(await fetch(base+'/api/config')).json()).enabled,false);assert.equal((await fetch(base+'/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,503);});

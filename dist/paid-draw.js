@@ -24,7 +24,7 @@ Object.assign(COPY,{
 let paidConfig=null,paidSession=null,paidPack=null,paidAccount=null,paidOrders=[],hasMoreOrders=false;
 const paidBase=()=>config.drawApiUrl?.replace(/\/$/,'');
 const paidVisual=card=>({...publicVisual(card),no:short(card.id)});
-async function paidAPI(path,body){const response=await fetch(paidBase()+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(paidSession?{Authorization:'Bearer '+paidSession}: {})},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',signal:AbortSignal.timeout(120000)});const result=await response.json();if(!response.ok){if(response.status===401)paidSession=null;throw Error(result.error||'Draw service unavailable');}return result;}
+async function paidAPI(path,body){const response=await fetch(paidBase()+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(paidSession?{Authorization:'Bearer '+paidSession}: {})},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',signal:AbortSignal.timeout(120000)});const result=await response.json();if(!response.ok){if(response.status===401)paidSession=null;throw Object.assign(Error(result.error||'Draw service unavailable'),{status:response.status});}return result;}
 async function paidLogin(){const info=await client.requireContext();if(paidAccount!==info.account){paidSession=null;paidPack=null;paidOrders=[];hasMoreOrders=false;paidAccount=info.account;}
  if(!paidSession){const challenge=await paidAPI('/api/challenge',{address:info.account});const signer=await client.provider.getSigner();const signature=await signer.signMessage(challenge.message);const auth=await paidAPI('/api/login',{nonce:challenge.nonce,signature});paidSession=auth.token;}
  return info;

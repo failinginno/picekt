@@ -97,3 +97,11 @@ Contract and backend still require an independent security review before real fu
 real local EVM for token receipt verification, reservations, claims and restart recovery.
 Browser preview can be tested without real wallet signing; real BSC/Flap integration
 has not been verified because the token, addresses and production server are unset.
+## Spirit artwork and collectible fusion
+
+- 69 new original spirit illustrations: Common 30, Uncommon 20, Rare 10, Epic 6, Legendary 3. Five tier atlases are mapped in `dist/art-catalog.js`; old art IDs 0-8 retain their original appearance.
+- Fusion consumes exactly five distinct, same-grade cards. Success is 50%; success creates one collectible of the next grade, failure creates none. Both outcomes consume all five materials. Legendary cannot be upgraded.
+- Original draw materials must be revealed and have their BNB reward claimed on-chain with configured confirmations. Fusion cards carry no BNB reward and may be fused again.
+- `GET /api/fusion` returns the authenticated wallet's eligible materials, consumed IDs and latest results; `POST /api/fusion` accepts `ids` and a 32-character hexadecimal `requestId`.
+- Outcomes use server CSPRNG, not VRF. A unique wallet/request key and atomic SQLite transaction prevent duplicate consumption, retries from rerolling, or repeated reward creation. Materials are site collection records, not transferable NFTs or on-chain token burns.
+- Preview fusion uses simulated local state; it does not affect the live wallet collection. Live fusion uses the same persistent Railway `/data` database as paid orders. No new vault deployment is needed, and fusion does not reserve or pay BNB.

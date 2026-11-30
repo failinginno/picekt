@@ -20,6 +20,8 @@ function apiServer(service,{origin,port=4175,host='127.0.0.1',staticRoot=null,pu
    if(req.method==='POST'&&p==='/api/challenge')return reply(200,service.challenge(b.address));
    if(req.method==='POST'&&p==='/api/login')return reply(200,service.login(b.nonce,b.signature));
    const address=service.account(req.headers.authorization?.replace(/^Bearer /,''));
+   if(p==='/api/fusion'&&req.method==='GET')return reply(200,await service.fusion.inventory(address));
+   if(p==='/api/fusion'&&req.method==='POST')return reply(200,await service.fusion.fuse(address,b.ids,b.requestId));
    if(p==='/api/orders'&&req.method==='POST')return reply(200,await service.create(address,b.count));
    if(p==='/api/orders'&&req.method==='GET')return reply(200,service.list(address,url.searchParams.get('before')));
    const match=p.match(/^\/api\/orders\/([a-f0-9]{64})(?:\/(submit|reveal))?$/);

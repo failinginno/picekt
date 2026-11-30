@@ -6,6 +6,25 @@ const store=()=>{const m=new Map();return{getItem:k=>m.get(k),setItem:(k,v)=>m.s
 const create=()=>new PreviewGame(null,()=>1000000000);
 const total=cards=>cards.reduce((sum,c)=>sum+c.amount,0);
 const invariant=g=>assert.ok(g.valid(g.s));
+
+test('69 distinct art variants match tiers and remain valid across saved games',()=>{
+ const catalog=require('../dist/art-catalog.js');
+ assert.deepEqual(catalog.artByTier.map(a=>a.length),[30,20,10,6,3]);
+ assert.equal(new Set(catalog.entries.map(e=>e.id)).size,69);
+ assert.equal(new Set(catalog.entries.map(e=>e.name[0])).size,69);
+ const g=create();g.s.tokenBalance=100000000;for(const entry of catalog.entries){const c=g.draw(1)[0];c.tier=entry.tierIndex;c.artIndex=entry.id;invariant(g);g.finishPack();}
+ const saved=store();saved.setItem(KEY,JSON.stringify(g.s));assert.deepEqual(new PreviewGame(saved).s.cards,g.s.cards);
+});
+
+test('five redeemed cards fuse at 50%, failure consumes all, and collectible upgrades never mint BNB',()=>{
+ const g=create();g.random=()=>0;const cards=g.draw(5);g.revealAll();
+ assert.throws(()=>g.fuse(cards.map(c=>c.id)),/fusionInvalid/);g.redeemMany(cards.map(c=>c.id));g.finishPack();
+ const before=[g.s.balance,g.s.reserved,g.s.received];const result=g.fuse(cards.map(c=>c.id));assert.equal(result.success,true);assert.equal(result.card.tier,1);assert.equal(result.card.amount,0);assert.ok(result.card.collectibleOnly);assert.deepEqual([g.s.balance,g.s.reserved,g.s.received],before);invariant(g);
+ assert.throws(()=>g.fuse(cards.map(c=>c.id)),/fusionInvalid/);
+ g.random=()=>0;const next=g.draw(5);g.revealAll();g.redeemMany(next.map(c=>c.id));g.finishPack();g.random=()=>.5;
+ assert.equal(g.fuse(next.map(c=>c.id)).success,false);assert.ok(next.every(c=>c.fusionUsed));invariant(g);
+ const saved=store();saved.setItem(KEY,JSON.stringify(g.s));assert.deepEqual(new PreviewGame(saved).s.fusionHistory,g.s.fusionHistory);
+});
 test('single costs 100K, five costs 500K, and no round or supply cap exists',()=>{const g=create();const one=g.draw(1);assert.equal(one.length,1);assert.equal(g.s.tokensPaid,100000);g.finishPack();const five=g.draw(5);assert.equal(five.length,5);assert.equal(g.s.tokensPaid,600000);assert.equal(g.s.cards.length,6);assert.equal(g.s.feeBalance,600000);assert.equal(g.s.round,undefined);invariant(g);});
 test('new cards are face down and cannot be redeemed before reveal',()=>{const g=create(),cards=g.draw(5);assert.ok(cards.every(c=>!c.revealed));assert.throws(()=>g.redeem(cards[0].id),/revealFirst/);g.reveal(cards[0].id);g.redeem(cards[0].id);assert.throws(()=>g.redeem(cards[0].id),/usedError/);invariant(g);});
 test('resume and reload never reroll, reveal or deduct twice',()=>{const s=store(),g=new PreviewGame(s);const cards=g.draw(5),tokens=g.s.tokenBalance;assert.deepEqual(g.draw(1),cards);const again=new PreviewGame(s);assert.deepEqual(again.draw(5),cards);assert.equal(again.s.tokenBalance,tokens);assert.ok(again.s.cards.every(c=>!c.revealed));invariant(again);});

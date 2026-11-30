@@ -6,7 +6,7 @@ const {ethers}=require('ethers');
 const fs=require('node:fs');
 const VAULT=['function issuer() view returns(address)','function allocationsPaused() view returns(bool)','function retired() view returns(bool)','function availableBalance() view returns(uint256)','function rewards(bytes32) view returns(address beneficiary,uint256 amount,bool claimed)','function reserveReward(bytes32,address,uint256)'];
 const TOKEN=new ethers.Interface(['function transfer(address,uint256) returns(bool)','function decimals() view returns(uint8)','event Transfer(address indexed from,address indexed to,uint256 value)']);
-const weights=[740000,180000,60000,15000,5000],rates=[50,80,120,200,300],art=[[0,1,2],[3],[4,5],[6,7],[8]];
+const weights=[740000,180000,60000,15000,5000],rates=[50,80,120,200,300],art=require('../dist/art-catalog.js').artByTier;
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const secret=()=>randomBytes(32).toString('hex');
 function fail(message,status=400){const e=Error(message);e.status=status;throw e;}
@@ -27,6 +27,7 @@ class DrawService {
   if(saved&&saved.value!==identity){this.close();fail('Use a new database for different deployment/payment rules');}
   this.db.prepare('INSERT OR IGNORE INTO settings VALUES(?,?)').run('identity',identity);
   this.provider=provider;this.signer=signer;this.vault=new ethers.Contract(this.c.vault,VAULT,signer);this.queue=Promise.resolve();this.ready=false;
+  this.fusion=new (require('./fusion.cjs').FusionStore)(this);
  }
  close(){this.ready=false;this.db?.close();}
  async initialize(){const network=await this.provider.getNetwork();if(Number(network.chainId)!==this.c.chainId)fail('RPC chain mismatch');
@@ -81,7 +82,7 @@ class DrawService {
     this.db.prepare('UPDATE orders SET raw=NULL,hash=NULL WHERE id=?').run(id);
     if(receipt.status!==1)fail('Reservation reverted; retry original order',503);
    }
-   if(!o.cards){const free=await this.vault.availableBalance();const cards=tiers(o.count).map((tier,i)=>({id:ethers.keccak256(ethers.toUtf8Bytes(`${this.c.chainId}:${this.c.vault}:${o.tx}:${i}`)),tier,artIndex:art[tier][randomInt(art[tier].length)],amount:(free*BigInt(rates[tier])/1000000n).toString(),revealed:false}));
+   if(!o.cards){const free=await this.vault.availableBalance(),usedArt=new Set();const cards=tiers(o.count).map((tier,i)=>{const unused=art[tier].filter(index=>!usedArt.has(index)),pool=unused.length?unused:art[tier],artIndex=pool[randomInt(pool.length)];usedArt.add(artIndex);return{id:ethers.keccak256(ethers.toUtf8Bytes(`${this.c.chainId}:${this.c.vault}:${o.tx}:${i}`)),tier,artIndex,amount:(free*BigInt(rates[tier])/1000000n).toString(),revealed:false};});
     if(cards.some(c=>BigInt(c.amount)===0n))fail('Vault needs funding',503);
     this.db.prepare("UPDATE orders SET cards=?,status='reserving' WHERE id=?").run(JSON.stringify(cards),id);o=this.db.prepare('SELECT * FROM orders WHERE id=?').get(id);
    }

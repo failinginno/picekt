@@ -4,7 +4,8 @@
  const TIERS=['common','uncommon','rare','epic','ultra'];
  const RATE_PPM=[50,80,120,200,300]; // 0.005 / 0.008 / 0.012 / 0.020 / 0.030 percent.
  const WEIGHTS=[740000,180000,60000,15000,5000]; // 74 / 18 / 6 / 1.5 / 0.5 percent before gold cap.
- const ART_BY_TIER=[[0,1,2],[3],[4,5],[6,7],[8]];
+ const ART_CATALOG=typeof module!=='undefined'&&module.exports?require('./art-catalog.js'):root.PrismArtCatalog;
+ const ART_BY_TIER=ART_CATALOG.artByTier;
  const integer=n=>Number.isSafeInteger(n)&&n>=0;
  const sum=values=>values.reduce((a,b)=>a+b,0);
  const amountFor=(available,tier)=>Number(BigInt(available)*BigInt(RATE_PPM[tier])/BigInt(DENOMINATOR));
@@ -48,7 +49,7 @@
    if(s.feeRecipient!==null&&!addressValid(s.feeRecipient))return false;
    if(typeof s.paused!=='boolean'||typeof s.retired!=='boolean')return false;
    if(s.migration&&(!addressValid(s.migration.target)||!integer(s.migration.at)))return false;
-   if(!s.cards.every(c=>c&&integer(c.id)&&c.id>0&&c.id<s.nextId&&integer(c.artIndex)&&c.artIndex<9&&integer(c.tier)&&c.tier<5&&integer(c.amount)&&c.amount>0&&typeof c.revealed==='boolean'&&typeof c.redeemed==='boolean'))return false;
+   if(!s.cards.every(c=>c&&integer(c.id)&&c.id>0&&c.id<s.nextId&&integer(c.artIndex)&&c.artIndex<=ART_CATALOG.maxArtIndex&&integer(c.tier)&&c.tier<5&&integer(c.amount)&&(c.amount>0||c.collectibleOnly===true&&c.source==='fusion'&&c.amount===0&&c.redeemed&&c.revealed)&&typeof c.revealed==='boolean'&&typeof c.redeemed==='boolean'))return false;
    if(new Set(s.cards.map(c=>c.id)).size!==s.cards.length)return false;
    if(s.pending&&(![1,5].includes(s.pending.count)||s.pending.cardIds?.length!==s.pending.count||new Set(s.pending.cardIds).size!==s.pending.count||s.pending.cardIds.some(id=>!s.cards.some(c=>c.id===id))))return false;
    return s.reserved<=s.balance&&sum(s.cards.filter(c=>!c.redeemed).map(c=>c.amount))===s.reserved;
@@ -84,6 +85,15 @@
   }
   reveal(id){const card=this.s.cards.find(c=>c.id===id);if(!card)throw Error('usedError');card.revealed=true;this.save();return card;}
   revealAll(){if(this.s.pending)for(const id of this.s.pending.cardIds)this.reveal(id);}
+  fuse(ids){
+   if(!Array.isArray(ids)||ids.length!==5||new Set(ids).size!==5)throw Error('fusionInvalid');
+   const cards=ids.map(id=>this.s.cards.find(c=>c.id===id));
+   if(cards.some(c=>!c||!c.revealed||!c.redeemed||c.fusionUsed)||cards[0].tier>=4||cards.some(c=>c.tier!==cards[0].tier))throw Error('fusionInvalid');
+   const tier=cards[0].tier,success=this.random()<.5;let card=null;
+   if(success){const pool=ART_BY_TIER[tier+1];card={id:this.s.nextId++,tier:tier+1,artIndex:pool[Math.floor(this.random()*pool.length)],source:'fusion',collectibleOnly:true,amount:0,revealed:true,redeemed:true,at:this.time()};this.s.cards.unshift(card);}
+   cards.forEach(c=>c.fusionUsed=true);const result={success,tier,card,materials:ids,created:this.time(),collectibleOnly:true};
+   this.s.fusionHistory=[result,...(this.s.fusionHistory||[])].slice(0,20);this.save();return result;
+  }
   finishPack(){this.s.pending=null;this.save();}
   redeem(id){const card=this.s.cards.find(c=>c.id===id);if(!card||card.redeemed)throw Error('usedError');if(!card.revealed)throw Error('revealFirst');this.s.reserved-=card.amount;this.s.balance-=card.amount;this.s.received+=card.amount;card.redeemed=true;this.log('claim',card.amount);this.save();return card.amount;}
   redeemMany(ids){const cards=[...new Set(ids)].map(id=>this.s.cards.find(c=>c.id===id));if(cards.some(c=>!c||c.redeemed))throw Error('usedError');if(cards.some(c=>!c.revealed))throw Error('revealFirst');let paid=0;for(const card of cards)paid+=this.redeem(card.id);return paid;}

@@ -1,0 +1,35 @@
+{
+  "generator": "Built-in image_gen",
+  "prompts": [
+    {
+      "tier": "common",
+      "cols": 6,
+      "rows": 5,
+      "count": 30
+    },
+    {
+      "tier": "uncommon",
+      "cols": 5,
+      "rows": 4,
+      "count": 20
+    },
+    {
+      "tier": "rare",
+      "cols": 5,
+      "rows": 2,
+      "count": 10
+    },
+    {
+      "tier": "epic",
+      "cols": 3,
+      "rows": 2,
+      "count": 6
+    },
+    {
+      "tier": "ultra",
+      "cols": 3,
+      "rows": 1,
+      "count": 3
+    }
+  ]
+}

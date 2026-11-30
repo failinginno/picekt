@@ -14,7 +14,7 @@ const money = value => {
   return whole + '.' + fraction.padEnd(6, '0');
 };
 const familyNames = { bnb: 'BNB SPIRITS' };
-const artStyle = card => {const creature=creatureMeta(card);return creature?`background-image:url('${window.CREATURE_IMAGE_DATA?.[creature.tier]||'assets/creatures/'+creature.tier+'.png'}');background-size:cover;background-position:center`:'background:linear-gradient(135deg,#fbf5e3,#e5d3a0)';};
+const artStyle = card => {const creature=creatureMeta(card);if(creature?.image)return `background-image:url('${creature.image}');background-size:${creature.cols*100}% ${creature.rows*100}%;background-position:${creature.cols>1?creature.col/(creature.cols-1)*100:50}% ${creature.rows>1?creature.row/(creature.rows-1)*100:50}%;background-repeat:no-repeat`;return creature?`background-image:url('${window.CREATURE_IMAGE_DATA?.[creature.tier]||'assets/creatures/'+creature.tier+'.png'}');background-size:cover;background-position:center`:'background:linear-gradient(135deg,#fbf5e3,#e5d3a0)';};
 const previewStorage = {
   getItem(key) {
     if (location.hash.startsWith('#preview=')) {

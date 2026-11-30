@@ -6,5 +6,6 @@ const CREATURES=[
  {tier:'ultra',name:['Aureonix','曜金龙皇','オーレオニクス','아우레오닉스'],element:['SOLAR','曜阳系','太陽','태양'],move:['Solar Ascension','日冕升华','ソーラーアセンション','태양의 승천'],icon:'☀'}
 ];
 const CREATURE_BY_ART=[0,0,0,1,2,2,3,3,4];
-const NAMES=CREATURE_BY_ART.map(i=>CREATURES[i].name);
-function creatureMeta(card){return Number.isInteger(card.artIndex)?CREATURES[CREATURE_BY_ART[card.artIndex]]:null;}
+const ART_VARIANTS=new Map(PrismArtCatalog.entries.map(entry=>[entry.id,entry]));
+const NAMES=[...CREATURE_BY_ART.map(i=>CREATURES[i].name),...PrismArtCatalog.entries.map(entry=>entry.name)];
+function creatureMeta(card){const variant=ART_VARIANTS.get(card.artIndex);return variant?{...CREATURES[variant.tierIndex],...variant}:Number.isInteger(card.artIndex)?CREATURES[CREATURE_BY_ART[card.artIndex]]:null;}
