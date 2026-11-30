@@ -34,3 +34,8 @@ body.revealing .mode-indicator,body.revealing .stage-label{opacity:.45;transitio
  .revealing .result-actions button{padding:9px}
 }
 @media(prefers-reduced-motion:reduce){.scene .card.just-revealed .glare{animation:none}}
+.scene .card.mystery .face{background:#15151b url('assets/spirit-card-back-v1.png') center/100% 100% no-repeat!important;border:1px solid #d8b65d;box-shadow:inset 0 0 0 1px #ffedb055,0 18px 30px -16px #201b2855}
+.scene .card.mystery .face:before,.scene .card.mystery .face:after{display:none}
+.scene .card.mystery .no{visibility:hidden}
+.collection-item.mystery .buddy-art{background:#15151b url('assets/spirit-card-back-v1.png') center/contain no-repeat;aspect-ratio:5/7}
+.collection-item.mystery .buddy-art>span{visibility:hidden}

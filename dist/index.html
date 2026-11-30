@@ -190,7 +190,7 @@ i{font-style:normal}
   @starting-style{.card .face,.card .pop{opacity:0}}
 }
 </style>
-<link rel="stylesheet" href="vault.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="buddy.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="creatures.css"><meta name="description" content="PRISMVIA: five cards per pack, finite funded rounds, and transparent BNB rewards."><link rel="stylesheet" href="pack-motion.css?v=3"></head>
+<link rel="stylesheet" href="vault.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="buddy.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="creatures.css"><meta name="description" content="PRISMVIA: five cards per pack, finite funded rounds, and transparent BNB rewards."><link rel="stylesheet" href="pack-motion.css?v=4"></head>
 <body data-mode="preview">
 <header class="topbar">
   <a class="brand" href="./" aria-label="PRISMVIA home"><span class="brand-mark"><span>◈</span></span><span>PRISMVIA<small>GOLDEN COMPANIONS / SERIES 01</small></span></a>
@@ -952,6 +952,7 @@ window.prismPresentationReveal=(id,publicCard)=>{
   setTimeout(()=>c.el.classList.remove('just-revealed'),1000);
  },delay);
 };
+const cardBackWarm=new Image();cardBackWarm.src='assets/spirit-card-back-v1.png';cardBackWarm.decode().catch(()=>{});
 measure(); enter(); requestAnimationFrame(frame);
 </script>
 
