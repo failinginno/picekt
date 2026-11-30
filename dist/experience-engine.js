@@ -3,7 +3,7 @@
  const KEY='prismvia.preview.v5',UNIT=1e9,UNIT_COST=100000,DENOMINATOR=1000000;
  const TIERS=['common','uncommon','rare','epic','ultra'];
  const RATE_PPM=[50,80,120,200,300]; // 0.005 / 0.008 / 0.012 / 0.020 / 0.030 percent.
- const WEIGHTS=[900000,80000,18000,1900,100]; // 90 / 8 / 1.8 / 0.19 / 0.01 percent before gold cap.
+ const WEIGHTS=[740000,180000,60000,15000,5000]; // 74 / 18 / 6 / 1.5 / 0.5 percent before gold cap.
  const ART_BY_TIER=[[0,1,2],[3],[4,5],[6,7],[8]];
  const integer=n=>Number.isSafeInteger(n)&&n>=0;
  const sum=values=>values.reduce((a,b)=>a+b,0);

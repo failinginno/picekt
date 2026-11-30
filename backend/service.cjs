@@ -6,7 +6,7 @@ const {ethers}=require('ethers');
 const fs=require('node:fs');
 const VAULT=['function issuer() view returns(address)','function allocationsPaused() view returns(bool)','function retired() view returns(bool)','function availableBalance() view returns(uint256)','function rewards(bytes32) view returns(address beneficiary,uint256 amount,bool claimed)','function reserveReward(bytes32,address,uint256)'];
 const TOKEN=new ethers.Interface(['function transfer(address,uint256) returns(bool)','function decimals() view returns(uint8)','event Transfer(address indexed from,address indexed to,uint256 value)']);
-const weights=[900000,80000,18000,1900,100],rates=[50,80,120,200,300],art=[[0,1,2],[3],[4,5],[6,7],[8]];
+const weights=[740000,180000,60000,15000,5000],rates=[50,80,120,200,300],art=[[0,1,2],[3],[4,5],[6,7],[8]];
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const secret=()=>randomBytes(32).toString('hex');
 function fail(message,status=400){const e=Error(message);e.status=status;throw e;}

@@ -22,6 +22,14 @@ test('simultaneous duplicate submit settles once',async()=>{const o=await servic
 test('persist-before-broadcast survives interruption and restart without resampling',async()=>{const o=await service.create(user.address,5),hash=await payment(5);const original=provider.waitForTransaction.bind(provider);provider.waitForTransaction=async()=>{throw Error('simulated crash after broadcast');};await assert.rejects(service.submit(user.address,o.id,hash));provider.waitForTransaction=original;
  const before=service.db.prepare('SELECT cards,raw FROM orders WHERE id=?').get(o.id);assert.ok(before.raw);assert.equal((await service.config()).enabled,false);assert.throws(()=>new DrawService(options),/already in use/);service.close();service=new DrawService(options);await service.initialize();await service.recover();const after=service.db.prepare('SELECT cards FROM orders WHERE id=?').get(o.id);assert.equal(after.cards,before.cards);assert.equal(service.get(user.address,o.id).status,'ready');});
 test('gold capped at one even with adversarial random sequence',()=>{assert.deepEqual(tiers(5,n=>n-1),[4,3,3,3,3]);for(let i=0;i<10000;i++)assert.ok(tiers(5).filter(t=>t===4).length<=1);});
+
+test('paid draw and preview agree at every revised probability boundary',async()=>{
+ const {sampleTiers,WEIGHTS}=require('../dist/experience-engine.js');
+ assert.deepEqual((await service.config()).weights,WEIGHTS);
+ const boundaries=[0,739999,740000,919999,920000,979999,980000,994999,995000,999999];
+ const expected=[0,0,1,1,2,2,3,3,4,4];
+ boundaries.forEach((pick,i)=>{assert.equal(tiers(1,()=>pick)[0],expected[i]);assert.equal(sampleTiers(1,()=>pick/1000000)[0],expected[i]);});
+});
 test('launch gate blocks new payment creation but preserves original order reads',async()=>{service.allowNewOrders=false;assert.equal((await service.config()).reason,'launchDisabled');await assert.rejects(service.create(user.address,1),/unavailable/);assert.ok(service.list(user.address).length>0);service.allowNewOrders=true;});
 test('concurrent order creation reuses one unpaid order',async()=>{const [a,b]=await Promise.all([service.create(user.address,1),service.create(user.address,5)]);assert.equal(a.id,b.id);await service.submit(user.address,a.id,await payment(a.count));});
 test('order cursor is wallet scoped and pages older orders without duplication',()=>{const first=service.list(user.address),older=service.list(user.address,first[0].id);assert.ok(older.length<first.length);assert.ok(!older.some(o=>o.id===first[0].id));assert.throws(()=>service.list(other.address,first[0].id),/not found/);});

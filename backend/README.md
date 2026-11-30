@@ -61,7 +61,7 @@ container host, but no host/account or actual addresses have yet been configured
    a unique database constraint. It does not accept arbitrary event-emitting contracts.
 4. A single serialized writer uses Node crypto.randomInt (rejection sampling),
    fixes outcomes and amounts in SQLite, and then registers each reward on-chain.
-   Current weights: 90%, 8%, 1.8%, 0.19%, 0.01%; at most one gold in a five-pack.
+   Current weights: 74%, 18%, 6%, 1.5%, 0.5%; at most one gold in a five-pack.
    Amounts are 50/80/120/200/300 ppm of draw-time available BNB (after existing
    reservations). Five-pack maximum is 1,100 ppm. No rounds or inventory limit.
 5. Signed allocation transactions are durably saved BEFORE broadcasting. Recovery
