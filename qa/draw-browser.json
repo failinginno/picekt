@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-26",
+  "verified": [
+    "Single draw selector at 100K and five draw selector at 500K",
+    "Single draws initially show one neutral card back",
+    "Five draws initially show five neutral card backs",
+    "Unrevealed scene contains only card serials, no real names or rarity labels",
+    "Unrevealed pack reward is hidden",
+    "Clicking a card reveals exactly that card; four others remain hidden",
+    "Reveal all enables payout, one-time payout then disables the button",
+    "No finite round UI remains visible",
+    "Admin shows a separate unconfigured token payment wallet and simulated fee records",
+    "No browser console errors",
+    "390x844 five card backs and all reveal/keep/redeem controls fit on screen",
+    "Chinese hidden-card labels do not disclose the actual name or rarity",
+    "Viewport override restored after verification"
+  ],
+  "limits": [
+    "Client-only results remain inspectable through developer tools",
+    "No real token payment or new draw-settlement contract is connected"
+  ]
+}

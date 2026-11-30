@@ -1,0 +1,48 @@
+
+> prismvia-frontend@2.0.0 test
+> node --test --test-concurrency=1 tests/experience.test.cjs tests/wallet.test.cjs
+
+✔ default round backs all ten cards before any pack opens (1.1751ms)
+✔ 500K buys all five cards and moves liabilities without releasing reserves (0.7579ms)
+✔ reload and repeated viewing keep the same five cards without a second charge (0.2723ms)
+✔ finite pool removes all ten cards exactly once and cannot charge for an exhausted pack (0.3892ms)
+✔ rewards equal fixed percentages of initial budget, even after BNB donations or claims (0.2265ms)
+✔ redeem individual cards then the remaining pack; no double payout (0.2337ms)
+✔ over-budget inventory is rejected before changing balances (0.2182ms)
+✔ configurable round budget cannot use BNB reserved for existing cards (0.1629ms)
+✔ closing a round releases only undrawn cards, and old payouts survive the next round (0.185ms)
+✔ fewer than five remaining cards stops opening without a token deduction (0.2062ms)
+✔ insufficient tokens and pause block only new issuance (0.1654ms)
+✔ migration requires closing inventory and leaves all five issued rewards protected (0.2602ms)
+✔ v3 migration preserves owned card payouts, discards unearned candidate offers, and supports later claims (0.2149ms)
+✔ invalid storage fails safely; an unavailable store does not prevent preview (0.1219ms)
+✔ all five language tiers have four translations and no token address is configured (1.3597ms)
+This version of µWS is not compatible with your Node.js build:
+
+Error: Cannot find module '../binaries/uws_win32_x64_137.node'
+Require stack:
+- E:\CodexProjects\2026-11-24\https-gachacard-xyz-https-gachacard-xyz\outputs\holo-prototype\node_modules\ganache\node_modules\@trufflesuite\uws-js-unofficial\src\uws.js
+- E:\CodexProjects\2026-11-24\https-gachacard-xyz-https-gachacard-xyz\outputs\holo-prototype\node_modules\ganache\dist\node\core.js
+- E:\CodexProjects\2026-11-24\https-gachacard-xyz-https-gachacard-xyz\outputs\holo-prototype\tests\wallet.test.cjs
+Falling back to a NodeJS implementation; performance may be degraded.
+
+
+✔ connects EIP-1193 wallet and reads real deployed vault accounting (360.7884ms)
+✔ discovers funded rewards from events, redeems via wallet, and rejects duplicate claims (735.4757ms)
+✔ claimTo sends BNB to the beneficiary-selected recipient (613.5138ms)
+✔ preview cards, other beneficiaries, wrong IDs, and zero vault addresses cannot trigger real payouts (399.2533ms)
+✔ wrong network blocks reads and writes; switching clears the error (227.2869ms)
+✔ non-owner cannot manage vault; owner can pause and existing rewards remain claimable (968.2826ms)
+✔ frontend migration calls preserve reserves and old-vault redemption after moving surplus (1327.4449ms)
+✔ deposit sends native BNB only to configured vault and arbitrary admin methods are rejected (433.6538ms)
+✔ wallet cancellation and disconnect do not create a fake connected account (172.0636ms)
+✔ replaced successful transactions use replacement receipt; cancellation is not a success (183.4706ms)
+✔ provider disconnect clears account, provider and event listeners (188.5101ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5892.7164

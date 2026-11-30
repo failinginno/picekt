@@ -1,0 +1,42 @@
+
+> prismvia-frontend@2.0.0 test
+> node --test --test-concurrency=1 tests/experience.test.cjs tests/wallet.test.cjs
+
+✔ opens five distinct graded cards and commits just one funded reward (0.9688ms)
+✔ pending pack survives reload, with no reroll or extra reservation (0.5197ms)
+✔ redeem consumes once and frees exactly the reserved liability (0.7083ms)
+✔ no daily cap or token holding requirement; insufficient funding pauses new packs (13.4634ms)
+✔ pause blocks new packs without blocking old claims (0.1949ms)
+✔ migration waits 48 hours, transfers only surplus, and keeps old cards redeemable (0.2361ms)
+✔ pending selection must finish before demo migration, and cancelled migration stays paused (0.151ms)
+✔ invalid persisted preview data and unavailable storage do not crash startup (0.1381ms)
+✔ all four languages cover every copy key and no token address is configured (1.2796ms)
+This version of µWS is not compatible with your Node.js build:
+
+Error: Cannot find module '../binaries/uws_win32_x64_137.node'
+Require stack:
+- E:\CodexProjects\2026-11-24\https-gachacard-xyz-https-gachacard-xyz\outputs\holo-prototype\node_modules\ganache\node_modules\@trufflesuite\uws-js-unofficial\src\uws.js
+- E:\CodexProjects\2026-11-24\https-gachacard-xyz-https-gachacard-xyz\outputs\holo-prototype\node_modules\ganache\dist\node\core.js
+- E:\CodexProjects\2026-11-24\https-gachacard-xyz-https-gachacard-xyz\outputs\holo-prototype\tests\wallet.test.cjs
+Falling back to a NodeJS implementation; performance may be degraded.
+
+
+✔ connects EIP-1193 wallet and reads real deployed vault accounting (345.3444ms)
+✔ discovers funded rewards from events, redeems via wallet, and rejects duplicate claims (722.0206ms)
+✔ claimTo sends BNB to the beneficiary-selected recipient (621.3867ms)
+✔ preview cards, other beneficiaries, wrong IDs, and zero vault addresses cannot trigger real payouts (401.3213ms)
+✔ wrong network blocks reads and writes; switching clears the error (213.638ms)
+✔ non-owner cannot manage vault; owner can pause and existing rewards remain claimable (932.9525ms)
+✔ frontend migration calls preserve reserves and old-vault redemption after moving surplus (1355.9523ms)
+✔ deposit sends native BNB only to configured vault and arbitrary admin methods are rejected (391.9421ms)
+✔ wallet cancellation and disconnect do not create a fake connected account (185.2585ms)
+✔ replaced successful transactions use replacement receipt; cancellation is not a success (139.9799ms)
+✔ provider disconnect clears account, provider and event listeners (185.3497ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5790.0874

@@ -1,0 +1,11 @@
+COPY.spiritGallery=['Spirit dex','精灵图鉴','スピリット図鑑','스피릿 도감'];
+COPY.hero=['Choose your spirit.<br>Discover your rarity.','选择你的精灵，<br>揭晓稀有之光。','精霊を選び、<br>レアリティを発見。','정령을 선택하고<br>희귀도를 발견하세요.'];
+COPY.spiritGalleryIntro=['Five elements. Five original creatures. Discover every rarity.','五种属性，五个原创精灵，每个稀有度都有独立形象。','5つの属性、5体のオリジナル精霊。すべてのレアリティを発見。','다섯 속성과 다섯 오리지널 정령. 모든 희귀도를 만나보세요.'];
+const spiritArt=creature=>window.CREATURE_IMAGE_DATA?.[creature.tier]||'assets/creatures/'+creature.tier+'.png';
+const previousSpiritRender=render;
+render=function(){previousSpiritRender();document.title='PRISMVIA · BNB Spirits';document.querySelectorAll('.pack .mark').forEach(el=>el.textContent='spirits');document.querySelector('.pack .foot.l').textContent='BNB SPIRITS';document.querySelector('.series').textContent='GENESIS';setText('day','GENESIS / BNB SPIRITS');document.querySelector('.brand small').textContent='BNB SPIRITS / GENESIS COLLECTION';
+ for(const el of document.querySelectorAll('.scene .card:not(.mystery)')){const cards=mode==='preview'?game.s.cards:paidPack?.cards||[];const c=cards.find(c=>String(c.id)===el.dataset.cardId);const meta=c&&creatureMeta(c);if(!meta)continue;el.querySelector('.creature-move').textContent=meta.move[LANGS.indexOf(lang)];el.querySelector('.type').textContent=meta.icon+' '+meta.element[LANGS.indexOf(lang)];}
+};
+const oldSpiritRules=roundsHTML;
+roundsHTML=function(){return `<p class="modal-sub">${tr('spiritGalleryIntro')}</p><div class="creature-gallery">${CREATURES.map(c=>`<article class="creature-entry ${c.tier}"><img src="${spiritArt(c)}" alt="${c.name[LANGS.indexOf(lang)]}"><h3>${c.name[LANGS.indexOf(lang)]}</h3><small>${tr(c.tier)} · ${c.icon} ${c.element[LANGS.indexOf(lang)]}</small><p>${c.move[LANGS.indexOf(lang)]}</p></article>`).join('')}</div>`+oldSpiritRules();};
+document.addEventListener('DOMContentLoaded',()=>{const button=document.createElement('button');button.className='spirit-collection-link';button.dataset.copy='spiritGallery';button.textContent=tr('spiritGallery');button.onclick=()=>openPanel('rounds');document.querySelector('header nav').prepend(button);for(const c of CREATURES){const img=new Image();img.src=spiritArt(c);}render();});

@@ -1,0 +1,22 @@
+services:
+  prismvia:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    env_file: backend/.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4175
+      DRAW_DATA_DIR: /data
+    ports:
+      - "127.0.0.1:4175:4175"
+    volumes:
+      - prismvia-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4175/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+volumes:
+  prismvia-data:

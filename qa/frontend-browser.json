@@ -1,0 +1,26 @@
+{
+  "verifiedAt": "2026-11-25",
+  "runtime": "actual in-app browser, localhost:4174",
+  "publication": {
+    "status": "blocked",
+    "reason": "Existing source Git service repeatedly failed its TLS handshake; certificate verification was preserved.",
+    "remoteSiteUpdated": false
+  },
+  "verified": [
+    "White/gold home renders with interactive packet",
+    "Packet opens to five visible distinct cards; exactly one is kept",
+    "Collection redemption updates simulated balance and disables repeated redemption",
+    "Migration destination/reason opens a review dialog",
+    "Migration stays disabled until the 48-hour preview clock advances",
+    "Executing migration retires preview issuance; reset restores an openable pack",
+    "English, Chinese, Japanese and Korean switch in browser",
+    "Responsive 390x844 home and five-card layout checked; viewport restored afterward",
+    "Restricted-storage URL fallback resumes the same five candidates after reload",
+    "Missing injected wallet explains wallet-browser requirement"
+  ],
+  "limits": [
+    "No installed wallet in in-app browser: real wallet transfers tested through the same connector on a local EVM",
+    "Real vault deployment and draw resolver are not configured",
+    "Private hosted page may require owner sign-in"
+  ]
+}

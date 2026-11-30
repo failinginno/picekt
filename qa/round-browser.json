@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-26",
+  "story": "Preview pack -> one 500K simulated deduction -> five owned cards -> per-card and remaining-pack payout -> round configuration",
+  "verified": [
+    "Five cards owned immediately",
+    "Reload preserves same issued pack",
+    "Royal card singly redeemed for 0.030000 BNB",
+    "Remaining pack redeemed for 0.035000 BNB without double claim",
+    "Vault ended at 0.935000 BNB with 0.035000 remaining inventory reserve",
+    "Round view showed next-card probabilities 60/20/20/0/0 and 500000 consumed tokens",
+    "Owner closed undrawn inventory and configured next round at 0.2 BNB",
+    "Over-budget gold inventory rejected in the form",
+    "Chinese round table translated",
+    "Browser console had no errors",
+    "390x844 five-owned-card layout and both action buttons visible",
+    "English round reset restores funded ten-card pool",
+    "Viewport override restored after mobile check"
+  ],
+  "limits": [
+    "Real token consumption and finite-round contract are not implemented or deployed",
+    "Existing live payout adapter tested separately on a local EVM"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "prismvia-frontend",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.cjs",
+    "start:full": "node --env-file-if-exists=backend/.env backend/start.cjs",
+    "start:api": "node --env-file-if-exists=backend/.env backend/start.cjs",
+    "test:backend": "node --test --test-concurrency=1 tests/backend.test.cjs",
+    "test:full": "node --test --test-concurrency=1 tests/runtime.test.cjs",
+    "test": "node --test --test-concurrency=1 tests/experience.test.cjs tests/wallet.test.cjs"
+  },
+  "dependencies": {
+    "ethers": "6.15.0"
+  },
+  "devDependencies": {
+    "ganache": "7.9.2"
+  }
+}
