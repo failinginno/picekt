@@ -1,6 +1,7 @@
 'use strict';
 /* A separate, fixed showcase: never calls the draw API or modifies the player's ledger. */
 Object.assign(COPY,{
+ officialXSoon:['Official X · Soon','官方 X · 即将开放','公式 X · 準備中','공식 X · 준비 중'],
  arrivalTitle:['A little wonder awaits.','开启一场金色奇遇。','小さな奇跡を、ひとつ。','작은 경이로움이 기다려요.'],
  arrivalOpen:['Open your first glimpse','撕开封包，先睹为快','最初のパックを開く','첫 팩 열어보기'],
  arrivalSkip:['Enter directly ↗','直接进入 ↗','スキップ ↗','바로 입장 ↗'],
