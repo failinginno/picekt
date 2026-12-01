@@ -33,7 +33,7 @@ const previewStorage = {
 };
 const game = new PreviewEngine.PreviewGame(previewStorage);
 const config = window.PRISMVIA_CONFIG;
-let mode = 'preview', panel = null, returnFocus = null, animationEntering = true, selectionReady = false;
+let mode = 'onchain', panel = null, returnFocus = null, animationEntering = true, selectionReady = false;
 let busy = false, refreshing = false, walletInfo = null, vaultState = null, refreshSequence = 0, chainError = null;
 let filter = 'all', payoutCard = null, txStage = '', transactions = [], confirmation = null;
 const liveCards = new Map(), cursors = new Map(), scanned = new Map(), wallets = new Map();
