@@ -3,3 +3,7 @@
 .revealed .entrance-card{pointer-events:auto}.entrance-open-label{padding:9px 18px;font:12px system-ui;letter-spacing:.08em;color:#987428;background:none;border:1px solid #ceb37366;border-radius:8px;cursor:pointer;transition:opacity .2s,background .2s}.entrance-open-label:hover{background:#f3e6bd55}.opening .entrance-open-label,.tearing .entrance-open-label{visibility:hidden}.entrance-tear-foil{position:absolute;inset:0;background:linear-gradient(110deg,#888,#fff 25%,#c1c5cb 60%,#fff);clip-path:polygon(0 0,0 0,0 0);pointer-events:none;z-index:8}.entrance-pack{touch-action:none}.entrance-pouch,.entrance-strip,.entrance-tear-foil{pointer-events:none}
 
 .entrance-ribbons{z-index:1;mask-image:linear-gradient(to bottom,transparent,black 20%,black 55%,transparent 85%);-webkit-mask-image:linear-gradient(to bottom,transparent,black 20%,black 55%,transparent 85%)}
+
+.entrance-ribbons{z-index:2;mask-image:linear-gradient(to bottom,transparent 0%,black 12%,black 92%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,black 12%,black 92%,transparent 100%);filter:drop-shadow(0 0 7px #ffe8b366);transform-origin:50% 85.714%;pointer-events:none;display:none}.entrance-brand{z-index:8}
+
+.opening .entrance-card{pointer-events:auto;cursor:pointer}.entrance-card-chosen .entrance-card-front{box-shadow:0 0 0 2px #d6b661,0 0 50px #e9cd7377}.card-selected .entrance-caption{opacity:.5}
