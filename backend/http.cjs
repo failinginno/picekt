@@ -1,14 +1,14 @@
 'use strict';
 const http=require('node:http');
 const {serveStatic}=require('./web.cjs');
-function apiServer(service,{origin,port=4175,host='127.0.0.1',staticRoot=null,publicConfig=null,health=()=>({status:'ok'})}={}){
- const limits=new Map();const server=http.createServer(async(req,res)=>{
+function apiServer(service,{origin,allowedOrigins=[],port=4175,host='127.0.0.1',staticRoot=null,publicConfig=null,health=()=>({status:'ok'})}={}){
+ const origins=new Set([origin,...allowedOrigins]);const limits=new Map();const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');res.setHeader('X-Content-Type-Options','nosniff');
-  if(req.headers.origin===origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');}
+  if(origins.has(req.headers.origin)){res.setHeader('Access-Control-Allow-Origin',req.headers.origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');}
   const reply=(status,data)=>{res.writeHead(status);res.end(JSON.stringify(data));};
   try{
    if(await serveStatic(req,res,staticRoot))return;
-   if(req.headers.origin&&req.headers.origin!==origin)return reply(403,{error:'Origin rejected'});
+   if(req.headers.origin&&!origins.has(req.headers.origin))return reply(403,{error:'Origin rejected'});
    const publicRead=req.method==='GET'&&['/api/config','/healthz'].includes(new URL(req.url,'http://localhost').pathname);
    if(!publicRead){let bucket=req.socket.remoteAddress;try{if(req.headers.authorization)bucket=service.account(req.headers.authorization.replace(/^Bearer /,''));}catch{}const minute=Math.floor(Date.now()/60000),n=limits.get(bucket);if(limits.size>10000)limits.clear();const rate=n?.minute===minute?n:{minute,count:0};limits.set(bucket,rate);if(++rate.count>120)return reply(429,{error:'Too many requests'});}
    if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}

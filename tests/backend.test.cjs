@@ -118,4 +118,17 @@ test('coupon ledger survives restart and authenticated HTTP retries do not debit
  await new Promise(r=>api.close(r));api=null;
 });
 
+test('initial credit scan starts at token deployment and minimum issuer reserve blocks new draws',async()=>{
+ const shadow=new DrawService({...options,dbPath:path.join(temp,'scan.sqlite')});try{await shadow.initialize();await shadow.coupons.prepare();const deployed=(await provider.getTransactionReceipt(token.deploymentTransaction().hash)).blockNumber;assert.equal(shadow.coupons.scanStatus().scannedThrough,deployed-1);await shadow.coupons.sync();assert.equal(shadow.coupons.scanStatus().scanPending,false);shadow.minIssuerGasWei=ethers.MaxUint256;assert.equal((await shadow.config()).reason,'issuerGasLow');}finally{shadow.close();}
+});
+
+test('changing the sign-in origin retains orders and credits but invalidates old logins',async()=>{
+ const before=service.list(user.address),credit=service.coupons.account(user.address),challenge=service.challenge(user.address),session=service.login(challenge.nonce,await user.signMessage(challenge.message));service.close();options={...options,origin:'https://flapauripact.xyz'};service=new DrawService(options);await service.initialize();assert.deepEqual(service.list(user.address),before);assert.deepEqual(service.coupons.account(user.address),credit);assert.throws(()=>service.account(session.token),/again/);assert.ok(service.challenge(user.address).message.includes('https://flapauripact.xyz'));
+});
+
+test('prelaunch checks validate the issuer and vault before the token exists without accepting draws',async()=>{
+ const app=await require('../backend/runtime.cjs').start({PORT:'0',DRAW_ORIGIN:'https://flapauripact.xyz',DRAW_RPC_URL:'http://127.0.0.1:'+rpc.address().port,DRAW_CHAIN_ID:'1337',DRAW_TOKEN_ADDRESS:other.address,DRAW_VAULT_ADDRESS:await vault.getAddress(),DRAW_PAYMENT_RECIPIENT:other.address,DRAW_ISSUER_KEY:owner.privateKey,DRAW_LIVE_ENABLED:'true',DRAW_REWARD_POLICY_APPROVED:'true',DRAW_CONFIRMATIONS:'1',DRAW_START_BLOCK:'0'});const base='http://127.0.0.1:'+app.server.address().port;
+ try{let health;for(let i=0;i<40;i++){health=await(await fetch(base+'/healthz')).json();if(health.reason==='tokenPending')break;await new Promise(r=>setTimeout(r,50));}assert.equal(health.reason,'tokenPending');assert.equal(health.readiness.issuerMatches,true);assert.equal(health.readiness.vaultVerified,true);assert.equal(health.settlement,false);assert.equal(health.paidLaunchRequested,true);const c=await(await fetch(base+'/api/config')).json();assert.equal(c.enabled,false);assert.equal(c.reason,'tokenPending');assert.equal(JSON.stringify(c).includes(owner.privateKey),false);}finally{await app.close();}
+});
+
 test('unconfigured API cannot accept payment',async()=>{api=await apiServer(null,{origin:'http://localhost',port:0});const base='http://127.0.0.1:'+api.address().port;assert.equal((await(await fetch(base+'/api/config')).json()).enabled,false);assert.equal((await fetch(base+'/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,503);});

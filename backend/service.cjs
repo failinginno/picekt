@@ -12,7 +12,7 @@ const secret=()=>randomBytes(32).toString('hex');
 function fail(message,status=400){const e=Error(message);e.status=status;throw e;}
 function tiers(count,rng=randomInt){let gold=false;return Array.from({length:count},()=>{const w=weights.map((v,i)=>i===4&&gold?0:v);let n=rng(w.reduce((a,b)=>a+b,0)),i=0;while(n>=w[i])n-=w[i++];if(i===4)gold=true;return i;});}
 class DrawService {
- constructor({dbPath,provider,signer,chainId,token,vault,recipient,origin,confirmations=12,maxTaxBps=0,startBlock=0,paymentMode='coupon'}){
+ constructor({dbPath,provider,signer,chainId,token,vault,recipient,origin,confirmations=12,maxTaxBps=0,startBlock=0,paymentMode='coupon',minIssuerGasWei=0n}){
   this.c={chainId,token:ethers.getAddress(token),vault:ethers.getAddress(vault),recipient:ethers.getAddress(recipient),origin,confirmations,maxTaxBps,startBlock};
   if(!Number.isSafeInteger(chainId)||chainId<=0||!Number.isInteger(confirmations)||confirmations<1||!Number.isInteger(maxTaxBps)||maxTaxBps<0||maxTaxBps>3000||!/^https?:\/\//.test(origin))fail('Invalid server configuration');
   if([this.c.token,this.c.vault,this.c.recipient].includes(ethers.ZeroAddress)||this.c.recipient===this.c.vault)fail('Separate nonzero token recipient required');
@@ -24,9 +24,9 @@ class DrawService {
    CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,address TEXT,count INTEGER,created INTEGER,expires INTEGER,block INTEGER,tx TEXT UNIQUE,status TEXT,cards TEXT,raw TEXT,hash TEXT,error TEXT);
    CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);`);
   const identity=JSON.stringify(this.c),saved=this.db.prepare('SELECT value FROM settings WHERE key=?').get('identity');
-  if(saved&&saved.value!==identity){this.close();fail('Use a new database for different deployment/payment rules');}
+  if(saved&&saved.value!==identity){const prior=JSON.parse(saved.value),next={...this.c};delete prior.origin;delete next.origin;if(JSON.stringify(prior)!==JSON.stringify(next)){this.close();fail('Use a new database for different deployment/payment rules');}this.db.exec('DELETE FROM auth;DELETE FROM sessions;');this.db.prepare('UPDATE settings SET value=? WHERE key=?').run(identity,'identity');}
   this.db.prepare('INSERT OR IGNORE INTO settings VALUES(?,?)').run('identity',identity);
-  this.provider=provider;this.signer=signer;this.vault=new ethers.Contract(this.c.vault,VAULT,signer);this.queue=Promise.resolve();this.ready=false;
+  this.minIssuerGasWei=BigInt(minIssuerGasWei);this.provider=provider;this.signer=signer;this.vault=new ethers.Contract(this.c.vault,VAULT,signer);this.queue=Promise.resolve();this.ready=false;
   this.fusion=new (require('./fusion.cjs').FusionStore)(this);
   this.coupons=new (require('./coupons.cjs').CouponStore)(this);this.paymentMode=paymentMode;this.rewardPolicyApproved=false;
  }
@@ -46,8 +46,9 @@ class DrawService {
   const token=secret();this.db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token),a.address,Date.now()+86400000);return{token,address:a.address};}
  account(token){const a=this.db.prepare('SELECT * FROM sessions WHERE hash=?').get(digest(token||''));if(!a||a.expires<Date.now())fail('Connect and sign in again',401);return a.address;}
  async config(){let enabled=false,reason='serviceUnavailable';try{
-  if(!this.ready)reason='serviceUnavailable';else if(this.paymentMode==='coupon'&&!this.rewardPolicyApproved)reason='rewardPolicyPending';else if(this.allowNewOrders===false)reason='launchDisabled';else if(await this.vault.retired())reason='vaultRetired';else if(await this.vault.allocationsPaused())reason='vaultPaused';else if((await this.vault.availableBalance())<20000n)reason='vaultEmpty';else if(await this.provider.getBalance(await this.signer.getAddress())===0n)reason='issuerGasEmpty';else{enabled=true;reason=null;}
+  if(!this.ready)reason='serviceUnavailable';else if(this.paymentMode==='coupon'&&!this.rewardPolicyApproved)reason='rewardPolicyPending';else if(this.allowNewOrders===false)reason='launchDisabled';else if(await this.vault.retired())reason='vaultRetired';else if(await this.vault.allocationsPaused())reason='vaultPaused';else if((await this.vault.availableBalance())<20000n)reason='vaultEmpty';else if(await this.provider.getBalance(await this.signer.getAddress())<this.minIssuerGasWei)reason='issuerGasLow';else if(await this.provider.getBalance(await this.signer.getAddress())===0n)reason='issuerGasEmpty';else{enabled=true;reason=null;}
  }catch{}
+  if(this.paymentMode==='coupon'&&this.coupons.scanStatus().scanPending){enabled=false;reason='couponSyncing';}
   if(this.db.prepare("SELECT id FROM orders WHERE tx IS NOT NULL AND status!='ready' LIMIT 1").get()){enabled=false;reason='settlementPending';}
   return{enabled,reason,...this.c,decimals:this.decimals,paymentMode:this.paymentMode,unitCost:this.paymentMode==='coupon'?'1':'100000',couponFundingWei:'50000000000000000',rewardCalculation:'sequential-remaining',rewardPolicyApproved:this.rewardPolicyApproved,minimumHoldingTokens:10000,weights,rates,randomness:'trusted-server',version:1};}
  async create(address,count){if(this.paymentMode==='coupon')fail('Token payments retired; use draw credits',409);if(![1,5].includes(count))fail('Choose one or five');if(!(await this.config()).enabled)fail('Paid draws unavailable',503);

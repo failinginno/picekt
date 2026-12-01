@@ -13,3 +13,13 @@ COPY.holdingRequired=['Hold at least 10,000 project tokens to earn new credits a
 const holdingRule=['Eligibility: at least 10,000 project tokens. Credit allocation checks holdings at each funding snapshot; new draws check current holdings. Existing credits are retained if holdings fall below the minimum.','参与门槛：至少持有 10,000 枚项目代币。新券分配按各笔入金快照时的持仓核验，新抽卡按当前持仓核验；低于门槛时保留已累积的券。','参加条件は10,000トークン以上。配分は各入金時のスナップショット、新規抽選は現在の保有量で判定します。条件未達でも既存クレジットは保持されます。','참여 조건은 프로젝트 토큰 10,000개 이상입니다. 배분은 각 입금 스냅샷, 신규 추첨은 현재 보유량으로 확인합니다. 기준 미달 시 기존 크레딧은 유지됩니다.'];
 COPY.rulesB1=COPY.rulesB1.map((text,i)=>holdingRule[i]+' '+text);
 COPY.couponRules=COPY.couponRules.map((text,i)=>holdingRule[i]+' '+text);
+Object.assign(COPY,{
+ couponSyncing:['Credits are syncing. Please refresh shortly; no credits have been spent.','抽卡券同步中，请稍后刷新；本次未扣除抽卡券。','クレジットを同期中です。後ほど更新してください。今回は消費されていません。','크레딧 동기화 중입니다. 잠시 후 새로고침하세요. 이번 요청은 차감되지 않았습니다.'],
+ tokenConfirming:['Token deployment is awaiting network confirmations.','代币部署正在等待网络确认。','トークン展開のネットワーク承認待ちです。','토큰 배포의 네트워크 확인을 기다리고 있습니다.'],
+ issuerGasLow:['Draws are temporarily paused while settlement capacity is replenished. Existing reserved rewards remain claimable.','抽卡服务暂时维护中，已锁定奖励仍可领取。','抽選は一時メンテナンス中です。既存の確保報酬は受領できます。','추첨 서비스가 일시 점검 중입니다. 기존 예약 보상은 수령 가능합니다.'],
+ historicalRpcUnavailable:['Credit synchronization is temporarily unavailable. Please try again shortly.','额度同步服务暂不可用，请稍后重试。','配分同期が一時利用できません。後ほどお試しください。','크레딧 동기화가 일시 불가합니다. 잠시 후 다시 시도하세요.'],
+ paidOpen:['Draw with credits ↗','使用抽卡券开启 ↗','クレジットで抽選 ↗','크레딧으로 추첨 ↗'],paidReady:['Ready · credits and holdings will be verified before drawing','可以参与 · 抽卡前将核验持仓与额度','準備完了・抽選前に保有量と残高を確認','참여 가능 · 추첨 전 보유량과 크레딧 확인'],
+ launchDisabled:['Draws are not open yet. Please follow official announcements.','抽卡尚未开放，请关注官方公告。','抽選開始前です。公式のお知らせをご確認ください。','추첨 시작 전입니다. 공식 공지를 확인하세요.'],
+ settlementPending:['Rewards are being confirmed. Recover your existing order; do not submit a new draw.','奖励正在确认中，请恢复原订单，不要重复发起抽卡。','報酬確認中です。既存注文を復元し、新規抽選は行わないでください。','보상 확인 중입니다. 기존 주문을 복구하고 새 추첨을 요청하지 마세요.'],
+ vaultEmpty:['The reward vault is awaiting funding. Draws will become available once participation conditions are met.','奖励金库等待入金，满足参与条件后可开启抽卡。','報酬金庫への入金待ちです。参加条件が整い次第抽選できます。','보상 금고 입금을 기다리고 있습니다. 참여 조건 충족 후 추첨할 수 있습니다.']
+});
