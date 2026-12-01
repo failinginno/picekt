@@ -13,10 +13,10 @@ function runAction(fn){try{fn();renderGame();}catch(e){notify(tr(ERROR_KEYS[e.me
 function day(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function text(selector,value){const el=document.querySelector(selector);if(el)el.textContent=value}
 function applyLanguage(){
- document.documentElement.lang=currentLang==='zh'?'zh-CN':currentLang;document.title='PRISMVIA · '+tr('chargeTitle');
+ document.documentElement.lang=currentLang==='zh'?'zh-CN':currentLang;document.title='AURIPACT · '+tr('chargeTitle');
  for(const k of [...FAMILIES,'vault'])familyNames[k]=tr(k);
- document.querySelector('.brand').setAttribute('aria-label','PRISMVIA');
- document.querySelector('.brand > span:last-child').innerHTML='PRISMVIA<small>COLLECT THE UNEXPECTED</small>';
+ document.querySelector('.brand').setAttribute('aria-label','AURIPACT');
+ document.querySelector('.brand > span:last-child').innerHTML='AURIPACT<small>COLLECT THE UNEXPECTED</small>';
  document.querySelectorAll('[data-panel]').forEach(el=>el.textContent=tr(el.dataset.panel==='rules'?'protocol':el.dataset.panel));
  text('.wallet','$PVIA / '+tr('freeDemo'));text('.intro .eyebrow',tr('season'));
  document.querySelector('.intro h2').innerHTML=safeText(tr('heroLine'))+'<br><em>'+safeText(tr('heroAccent'))+'</em>';
@@ -26,9 +26,9 @@ function applyLanguage(){
  text('.frequency label',tr('frequency'));document.querySelectorAll('[data-focus]').forEach(el=>el.textContent=({solar:'☼',tidal:'≈',void:'◇'}[el.dataset.focus])+' '+tr(el.dataset.focus));
  text('.reveal-wait',tr('reading'));text('.result-title',tr('resultTitle'));text('#keep-cards',tr('keep'));text('#salvage-cards',tr('salvage'));
  document.querySelector('.cost-hint').innerHTML='<b id="cost-text"></b><span class="guarantee-copy"> · '+safeText(tr('guarantee'))+'</span><br><span class="tear-hint">'+safeText(tr('tearHint'))+'</span>';
- text('.bottom-status .right',tr('footer'));text('.bottom-status > span:nth-child(2)','PRISMVIA / PLAYTEST');
+ text('.bottom-status .right',tr('footer'));text('.bottom-status > span:nth-child(2)','AURIPACT / PLAYTEST');
  text('.pack .tag',tr('seal'));document.querySelectorAll('.pack .mark').forEach(el=>el.textContent='prismvia');text('.pack .foot.l',tr('packFoot'));text('.pack .foot.r',tr('fiveCards'));
- text('.blurb',tr('guarantee'));document.querySelector('.sr').textContent='PRISMVIA · '+tr('collectionTitle');document.querySelector('nav').setAttribute('aria-label',({en:'Main navigation',zh:'主导航',ja:'メインナビゲーション',ko:'주 메뉴'})[currentLang]);document.getElementById('toast').classList.remove('show');if(game.s.pending)text('#live',game.s.pending.ids.map(cardName).join(', ')+'. '+tr('resultTitle'));
+ text('.blurb',tr('guarantee'));document.querySelector('.sr').textContent='AURIPACT · '+tr('collectionTitle');document.querySelector('nav').setAttribute('aria-label',({en:'Main navigation',zh:'主导航',ja:'メインナビゲーション',ko:'주 메뉴'})[currentLang]);document.getElementById('toast').classList.remove('show');if(game.s.pending)text('#live',game.s.pending.ids.map(cardName).join(', ')+'. '+tr('resultTitle'));
  document.getElementById('hit').setAttribute('aria-label',tr('packLabel'));document.getElementById('close-panel').setAttribute('aria-label',tr('close'));
  document.getElementById('mute').setAttribute('aria-label',tr(document.getElementById('mute').getAttribute('aria-pressed')==='true'?'unmute':'mute'));
  document.getElementById('again').textContent=tr('continue');
@@ -62,7 +62,7 @@ function showPanel(type){
  }else if(type==='history'){
  title=tr('historyTitle');content='<p class="modal-sub">'+tr('historyHint')+'</p>'+(game.s.history.length?game.s.history.map(line=>'<div class="log-item">'+safeText(localizeLog(line))+'</div>').join(''):'<p class="modal-sub">'+tr('historyEmpty')+'</p>')+'<div class="modal-actions" style="margin-top:24px"><button class="outline-btn" id="reset-game">'+tr('restart')+'</button></div>';
  }else if(type==='vault'){
- title=tr('victoryTitle');content='<div class="victory"><div class="eyebrow">PRISMVIA / WONDER UNLOCKED</div><div class="victory-art" style="'+artStyle(CATALOG[9])+'"></div><h3>'+cardName('vault-relic')+'</h3><p>'+tr('victoryCopy')+'</p><button class="gold-btn" data-close>'+tr('continue')+'</button></div>';
+ title=tr('victoryTitle');content='<div class="victory"><div class="eyebrow">AURIPACT / WONDER UNLOCKED</div><div class="victory-art" style="'+artStyle(CATALOG[9])+'"></div><h3>'+cardName('vault-relic')+'</h3><p>'+tr('victoryCopy')+'</p><button class="gold-btn" data-close>'+tr('continue')+'</button></div>';
  }else if(type==='reset'){
  title=tr('resetTitle');content='<p class="modal-sub">'+tr('resetCopy')+'</p><div class="modal-actions"><button class="gold-btn" id="confirm-reset">'+tr('confirmReset')+'</button><button class="outline-btn" data-close>'+tr('cancelReset')+'</button></div>';
  }

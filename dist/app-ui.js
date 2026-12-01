@@ -78,7 +78,7 @@ function currentState() {
 }
 function render() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
-  document.title = 'PRISMVIA · BNB Buddies';
+  document.title = 'AURIPACT · BNB Buddies';
   document.body.dataset.mode = mode;
   document.querySelectorAll('[data-copy]').forEach(element => {
     if (element.dataset.copy === 'hero') element.innerHTML = tr('hero'); else element.textContent = tr(element.dataset.copy);

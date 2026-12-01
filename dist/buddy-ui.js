@@ -27,7 +27,7 @@ const visual=c=>({...c,name:NAMES[c.artIndex][LANGS.indexOf(lang)],label:tr(['co
 function notify(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),3000)}
 function action(fn){try{fn();render()}catch(e){notify(tr(e.message))}}
 function render(){
- const s=game.s;document.documentElement.lang=lang==='zh'?'zh-CN':lang;document.title='PRISMVIA · BNB BUDDIES · '+tr('tag');
+ const s=game.s;document.documentElement.lang=lang==='zh'?'zh-CN':lang;document.title='AURIPACT · BNB BUDDIES · '+tr('tag');
  document.querySelectorAll('[data-copy]').forEach(el=>el.innerHTML=tr(el.dataset.copy));
  for(const [id,n]of Object.entries({treasury:s.balance,reserved:s.reserved,pool:s.remaining,tax:s.taxReceived,received:s.received}))document.getElementById(id).textContent=money(n)+' BNB';
  document.getElementById('holding').textContent=s.holdings.toLocaleString('en-US');document.getElementById('qualified').textContent=tr(s.qualified&&s.holdings>=BuddyEngine.THRESHOLD?'qualified':'unqualified');

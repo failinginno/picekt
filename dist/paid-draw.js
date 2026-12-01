@@ -5,7 +5,7 @@ Object.assign(COPY,{
  paidDisabled:['Paid draws are not configured. Preview is available.','付费抽卡尚未配置，可先试玩。','有料抽選は未設定です。プレビューをご利用ください。','유료 추첨이 설정되지 않았습니다. 미리보기를 이용하세요.'],
  recoverPayment:['Recover / retry payment','找回／重试付款订单','支払いを復元・再試行','결제 복구 / 재시도'],
  noSecondPayment:['Keep your transaction hash. If settlement is pending, retry the same order; do not pay again.','请保留交易哈希。结算未完成时重试原订单，不要再次付款。','取引ハッシュを保管し、未完了時は同じ注文を再試行してください。二重払い不要。','거래 해시를 보관하세요. 처리 중이면 같은 주문을 재시도하고 다시 결제하지 마세요.'],
- serverTrust:['Randomness is operated by PRISMVIA, without VRF. On-chain reward amounts are public before animation.','随机抽卡由项目后端运行，未使用 VRF。链上奖励金额可在动画前公开查询。','抽選は運営サーバーが実行し、VRFは使用しません。オンチェーン報酬額は演出前に公開されます。','운영 서버가 추첨하며 VRF를 사용하지 않습니다. 온체인 보상액은 애니메이션 전에도 공개됩니다.'],
+ serverTrust:['Randomness is operated by AURIPACT, without VRF. On-chain reward amounts are public before animation.','随机抽卡由项目后端运行，未使用 VRF。链上奖励金额可在动画前公开查询。','抽選は運営サーバーが実行し、VRFは使用しません。オンチェーン報酬額は演出前に公開されます。','운영 서버가 추첨하며 VRF를 사용하지 않습니다. 온체인 보상액은 애니메이션 전에도 공개됩니다.'],
  orderHistory:['My draw orders','我的抽卡订单','抽選注文','추첨 주문'],loadOrders:['Sync wallet orders','同步钱包订单','注文を同期','지갑 주문 동기화'],
  openOrder:['Open these cards','展开这包卡片','このカードを開く','이 카드 열기'],retryOrder:['Retry original order','重试原订单','同じ注文を再試行','기존 주문 재시도'],
  awaiting:['Awaiting payment','等待付款','支払い待ち','결제 대기'],paid:['Payment confirmed','付款已确认','支払い確認済み','결제 확인됨'],reserving:['Reserving rewards','正在预留奖励','報酬確保中','보상 확보 중'],ready:['Cards ready','卡片已就绪','カード準備完了','카드 준비 완료'],

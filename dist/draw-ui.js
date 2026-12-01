@@ -7,7 +7,7 @@ function publicVisual(card){
  return {...card,name:NAMES[card.artIndex][LANGS.indexOf(lang)],label:tr(PreviewEngine.TIERS[card.tier]),tier:PreviewEngine.TIERS[card.tier],family:'bnb',art:'sparkle',no:String(card.id).padStart(3,'0'),mark:['●','◇','◆','✦','★'][card.tier]};
 }
 render=function(){
- document.documentElement.lang=lang==='zh'?'zh-CN':lang;document.title='PRISMVIA · BNB Buddies';document.body.dataset.mode=mode;
+ document.documentElement.lang=lang==='zh'?'zh-CN':lang;document.title='AURIPACT · BNB Buddies';document.body.dataset.mode=mode;
  document.querySelectorAll('[data-copy]').forEach(el=>{if(el.dataset.copy==='hero')el.innerHTML=tr('hero');else el.textContent=tr(el.dataset.copy);});
  document.querySelectorAll('button[data-mode]').forEach(btn=>{btn.classList.toggle('selected',btn.dataset.mode===mode);btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode));btn.disabled=busy||document.body.classList.contains('revealing');});
  const count=game.s.pending?.count||drawCount,hidden=mode==='preview'&&hiddenPreviewCards(),s=currentState();

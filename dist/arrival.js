@@ -7,7 +7,7 @@ Object.assign(COPY,{
  arrivalHint:['Interactive showcase · no credits spent · no rewards','入场展示 · 不扣券 · 不产生奖励','体験展示・消費なし・報酬なし','입장 체험 · 크레딧 소모 없음 · 보상 없음'],
  arrivalReveal:['Five secrets. Yours to reveal.','五个秘密，等你揭晓。','5つの秘密をめくろう。','다섯 가지 비밀을 열어보세요.'],
  arrivalTap:['Tap a card to reveal · curated showcase, not draw odds','点击卡背揭晓 · 固定展示组合，不代表抽卡概率','カードをタップ・固定展示、抽選確率とは無関係','카드를 눌러 공개 · 고정 전시이며 추첨 확률과 무관'],
- arrivalEnter:['Enter PRISMVIA ↗','进入 PRISMVIA ↗','PRISMVIAへ ↗','PRISMVIA 입장 ↗'],
+ arrivalEnter:['Enter AURIPACT ↗','进入 AURIPACT ↗','AURIPACTへ ↗','AURIPACT 입장 ↗'],
  arrivalReplay:['Replay entrance','重看入场动画','入場体験を再生','입장 체험 다시 보기'],
  rulesLead:['Hold. Accumulate. Reveal. A simple guide to the vault.','持币、攒券、揭卡。所有规则，一次看清。','保有・蓄積・開封。金庫のルールをひと目で。','보유, 적립, 공개. 금고 규칙을 한눈에.'],
  rulesH1:['Earn credits','获得抽卡券','クレジット獲得','크레딧 적립'],

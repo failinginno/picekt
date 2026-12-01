@@ -3,7 +3,7 @@ COPY.hero=['Choose your spirit.<br>Discover your rarity.','选择你的精灵，
 COPY.spiritGalleryIntro=['69 spirits: 30 Common · 20 Uncommon · 10 Rare · 6 Epic · 3 Legendary.','69 种精灵：白 30 · 绿 20 · 蓝 10 · 紫 6 · 金 3。','69体：コモン30・アンコモン20・レア10・エピック6・レジェンド3。','69종: 일반30 · 고급20 · 희귀10 · 영웅6 · 전설3.'];
 const spiritArt=creature=>window.CREATURE_IMAGE_DATA?.[creature.tier]||'assets/creatures/'+creature.tier+'.png';
 const previousSpiritRender=render;
-render=function(){previousSpiritRender();document.title='PRISMVIA · BNB Spirits';document.querySelectorAll('.pack .mark').forEach(el=>el.textContent='spirits');document.querySelector('.pack .foot.l').textContent='BNB SPIRITS';document.querySelector('.series').textContent='GENESIS';setText('day','GENESIS / BNB SPIRITS');document.querySelector('.brand small').textContent='BNB SPIRITS / GENESIS COLLECTION';
+render=function(){previousSpiritRender();document.title='AURIPACT · BNB Spirits';document.querySelectorAll('.pack .mark').forEach(el=>el.textContent='spirits');document.querySelector('.pack .foot.l').textContent='BNB SPIRITS';document.querySelector('.series').textContent='GENESIS';setText('day','GENESIS / BNB SPIRITS');document.querySelector('.brand small').textContent='SPIRIT CARDS / GENESIS COLLECTION';
  for(const el of document.querySelectorAll('.scene .card:not(.mystery)')){const cards=mode==='preview'?game.s.cards:paidPack?.cards||[];const c=cards.find(c=>String(c.id)===el.dataset.cardId);const meta=c&&creatureMeta(c);if(!meta)continue;el.querySelector('.creature-move').textContent=meta.move[LANGS.indexOf(lang)];el.querySelector('.type').textContent=meta.icon+' '+meta.element[LANGS.indexOf(lang)];}
 };
 const oldSpiritRules=roundsHTML;
