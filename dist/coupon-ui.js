@@ -23,13 +23,13 @@ async function couponOpen(){await paidLogin();if(!paidValidate(paidConfig))throw
  if(request&&request.count!==drawCount)throw Error('A previous draw is pending. Select '+request.count+' draws to recover it first.');
  if(!request){request={count:drawCount,requestId:crypto.randomUUID().replaceAll('-','')};couponSave(request);}
  try{const order=await paidAPI('/api/coupon-draw',request);couponSave({...request,id:order.id});if((await client.requireContext()).account!==paidAccount)throw Error('Wallet changed; recover with the original wallet');return paidLoad(order);}
- catch(e){if([400,404,409].includes(e.status))localStorage.removeItem(couponKey());throw e;}
+ catch(e){if([400,403,404,409].includes(e.status))localStorage.removeItem(couponKey());throw e;}
 }
 function couponDisplay(){if(mode==='preview')return(game.s.couponBalance/PreviewEngine.COUPON_SCALE).toLocaleString(lang,{maximumFractionDigits:6});if(couponAccount?.address===walletInfo?.account)return Number(ethers.formatUnits(couponAccount.balance,18)).toLocaleString(lang,{maximumFractionDigits:8});return '—';}
 const renderBeforeCoupons=render;
 render=function(){renderBeforeCoupons();document.querySelector('.pack .foot.r').textContent=(mode==='preview'?game.s.pending?.count||drawCount:paidPack?.count||drawCount)+' '+tr('coupons');
  if(mode==='preview'){setText('eligibility-hint',tr(game.reason(game.s.pending?.count||drawCount)||'freePreview')+' · '+tr('coupons')+': '+couponDisplay());setText('cost-hint',tr('noRealTransfer'));}
- else{setText('eligibility-hint',tr(paidConfig?.reason&&COPY[paidConfig.reason]?paidConfig.reason:'couponNoPayment'));setText('cost-hint',tr('couponNoPayment')+' · '+tr('coupons')+': '+couponDisplay());}
+ else{const belowMinimum=couponAccount?.address===walletInfo?.account&&couponAccount?.holdingEligible===false;if(belowMinimum&&paidPack?.status!=='ready'){$id('open-trigger').disabled=true;$id('hit').setAttribute('aria-disabled','true');}setText('eligibility-hint',belowMinimum?tr('holdingRequired'):tr(paidConfig?.reason&&COPY[paidConfig.reason]?paidConfig.reason:'couponNoPayment'));setText('cost-hint',tr('couponNoPayment')+' · '+tr('coupons')+': '+couponDisplay());}
 };
 function couponsHTML(){const spent=mode==='preview'?game.s.couponsUsed:couponAccount?.address===walletInfo?.account?Number(ethers.formatUnits(couponAccount.spent,18)):0;return `<p class="modal-sub">${tr('couponRules')}</p><div class="vault-total"><label>${tr('coupons')}</label><strong>${couponDisplay()}</strong></div><div class="metric-grid"><div><span>${tr('couponSpent')}</span><b>${spent}</b></div><div><span>BNB → 1 ${tr('coupons')}</span><b>0.05 BNB</b></div></div><p class="fineprint">${tr(mode==='preview'?'noRealTransfer':'couponNoPayment')}</p><div class="panel-actions">${mode==='preview'?`<button class="gold-btn" data-demo-coupon>${tr('couponDemo')}</button>`:`<button class="gold-btn" data-coupon-load ${couponLoading?'disabled':''}>${tr('couponLoad')}</button>`}</div>${mode==='onchain'&&couponAccount?.pendingEvents?`<p class="fineprint">${couponAccount.pendingEvents} pending snapshot entries · ${tr('couponLoad')}</p>`:''}`;}
 const panelBeforeCoupons=renderPanel;

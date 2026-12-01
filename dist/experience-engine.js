@@ -64,6 +64,7 @@
    if(this.s.pending)return null;
    if(![1,5].includes(count))return 'drawCountError';
    if(this.s.retired)return 'retiredError';if(this.s.paused)return 'pausedError';
+   if(this.s.tokenBalance<POLICY.minimumHoldingTokens)return 'holdingRequired';
    if(this.free()<20000)return 'fundError';
    return this.s.couponBalance<count*COUPON_SCALE?'couponError':null;
   }
@@ -99,7 +100,7 @@
   finishPack(){this.s.pending=null;this.save();}
   redeem(id){const card=this.s.cards.find(c=>c.id===id);if(!card||card.redeemed)throw Error('usedError');if(!card.revealed)throw Error('revealFirst');this.s.reserved-=card.amount;this.s.balance-=card.amount;this.s.received+=card.amount;card.redeemed=true;this.log('claim',card.amount);this.save();return card.amount;}
   redeemMany(ids){const cards=[...new Set(ids)].map(id=>this.s.cards.find(c=>c.id===id));if(cards.some(c=>!c||c.redeemed))throw Error('usedError');if(cards.some(c=>!c.revealed))throw Error('revealFirst');let paid=0;for(const card of cards)paid+=this.redeem(card.id);return paid;}
-  deposit(amount){if(!integer(amount)||amount<=0||!integer(this.s.balance+amount))throw Error('amountError');this.s.balance+=amount;this.s.deposited+=amount;this.s.couponBalance+=Number(BigInt(amount)*BigInt(COUPON_SCALE)*BigInt(Math.min(this.s.tokenBalance,1000000000))/(50000000n*1000000000n));this.log('deposit',amount);this.save();}
+  deposit(amount){if(!integer(amount)||amount<=0||!integer(this.s.balance+amount))throw Error('amountError');this.s.balance+=amount;this.s.deposited+=amount;this.s.couponBalance+=this.s.tokenBalance<POLICY.minimumHoldingTokens?0:Number(BigInt(amount)*BigInt(COUPON_SCALE)*BigInt(Math.min(this.s.tokenBalance,1000000000))/(50000000n*1000000000n));this.log('deposit',amount);this.save();}
   addCoupons(count=5){if(!integer(count)||count<1||!integer(this.s.couponBalance+count*COUPON_SCALE))throw Error('amountError');this.s.couponBalance+=count*COUPON_SCALE;this.save();}
   addTokens(amount=5000000){if(!integer(amount)||amount<=0||!integer(this.s.tokenBalance+amount))throw Error('amountError');this.s.tokenBalance+=amount;this.save();}
   setFeeRecipient(address){if(!addressValid(address))throw Error('addressError');this.s.feeRecipient=address;this.save();}

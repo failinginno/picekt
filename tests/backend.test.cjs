@@ -91,8 +91,22 @@ test('funding issues fractional credits from historical holdings once, and coupo
  await service.coupons.draw(user.address,1,'9'.repeat(32));assert.equal(BigInt(service.coupons.account(user.address).balance),BigInt(before)-SCALE);
 });
 
+test('10000-token boundary gates historical allocation and new draws without blocking recovery',async()=>{
+ service.paymentMode='coupon';service.rewardPolicyApproved=true;const minimum=ethers.parseEther('10000'),participant=new ethers.Wallet(Object.values(rpc.provider.getInitialAccounts())[3].secretKey,provider);
+ await(await token.transfer(participant.address,minimum-1n)).wait();await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('0.05')})).wait();
+ const low=await service.coupons.balance(participant.address);assert.equal(low.holdingEligible,false);assert.equal(low.balance,'0');assert.equal(low.minimumHoldingRaw,minimum.toString());
+ await(await token.transfer(participant.address,1n)).wait();await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('0.05')})).wait();
+ const exact=await service.coupons.balance(participant.address);assert.equal(exact.holdingEligible,true);assert.equal(BigInt(exact.balance),10n**18n*minimum/await token.totalSupply());
+ service.db.prepare('UPDATE coupon_accounts SET balance=? WHERE address=?').run('1000000000000000000',participant.address);
+ await(await token.connect(participant).transfer(user.address,1n)).wait();
+ await assert.rejects(service.coupons.draw(participant.address,1,'a'.repeat(32)),/holdingRequired/);assert.equal(service.coupons.account(participant.address).balance,'1000000000000000000');
+ await(await token.transfer(participant.address,1n)).wait();const order=await service.coupons.draw(participant.address,1,'a'.repeat(32));assert.equal(order.status,'ready');
+ await(await token.connect(participant).transfer(user.address,1n)).wait();assert.equal((await service.coupons.draw(participant.address,1,'a'.repeat(32))).id,order.id);
+ const card=service.reveal(participant.address,order.id,order.cards[0].id);await(await vault.connect(participant).claim(card.id)).wait();assert.equal((await vault.rewards(card.id)).claimed,true);
+});
+
 test('coupon ledger survives restart and authenticated HTTP retries do not debit twice',async()=>{
- const before=service.coupons.account(user.address);service.close();service=new DrawService(options);await service.initialize();service.paymentMode='coupon';
+ await service.coupons.balance(user.address);const before=service.coupons.account(user.address);service.close();service=new DrawService(options);await service.initialize();service.paymentMode='coupon';
  assert.deepEqual(service.coupons.account(user.address),before);
  api=await apiServer(service,{origin:'http://localhost',port:0});const base='http://127.0.0.1:'+api.address().port;
  assert.equal((await fetch(base+'/api/coupons')).status,401);

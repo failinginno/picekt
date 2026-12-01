@@ -32,19 +32,22 @@ class CouponStore{
  async accrue(address){const s=this.s;s.db.prepare("INSERT OR IGNORE INTO coupon_accounts VALUES(?,'0','0')").run(address);
   const events=s.db.prepare('SELECT f.* FROM coupon_funding f WHERE NOT EXISTS(SELECT 1 FROM coupon_grants g WHERE g.address=? AND g.eventId=f.id) ORDER BY block,id LIMIT 100').all(address);
   for(const e of events){const block=await s.provider.getBlock(e.block);if(!block||block.hash!==e.blockHash)reject('Funding confirmation changed; operator review required',503);
-   const balance=BigInt(e.supply)>0n?await this.token.balanceOf(address,{blockTag:e.snapshot}):0n,units=BigInt(e.supply)>0n?BigInt(e.units)*balance/BigInt(e.supply):0n;
+   const balance=BigInt(e.supply)>0n?await this.token.balanceOf(address,{blockTag:e.snapshot}):0n,units=BigInt(e.supply)>0n&&balance>=this.minimumHolding()?BigInt(e.units)*balance/BigInt(e.supply):0n;
    s.db.exec('BEGIN IMMEDIATE');try{const inserted=s.db.prepare('INSERT OR IGNORE INTO coupon_grants VALUES(?,?,?)').run(address,e.id,units.toString()).changes;
     if(inserted){const a=this.account(address);s.db.prepare('UPDATE coupon_accounts SET balance=? WHERE address=?').run((BigInt(a.balance)+units).toString(),address);}s.db.exec('COMMIT');
    }catch(err){s.db.exec('ROLLBACK');throw err;}
   }
  }
+ minimumHolding(){return ethers.parseUnits(String(policy.minimumHoldingTokens),this.s.decimals);}
+ async eligibility(address){const holding=await this.token.balanceOf(address),minimum=this.minimumHolding();return{holdingRaw:holding.toString(),minimumHoldingRaw:minimum.toString(),minimumHoldingTokens:policy.minimumHoldingTokens,holdingEligible:holding>=minimum};}
  account(address){return this.s.db.prepare('SELECT * FROM coupon_accounts WHERE address=?').get(address)||{balance:'0',spent:'0'};}
- balance(address){return this.s.serial(async()=>{await this.scan();await this.accrue(address);const pending=this.s.db.prepare('SELECT COUNT(*) AS n FROM coupon_funding f WHERE NOT EXISTS(SELECT 1 FROM coupon_grants g WHERE g.address=? AND g.eventId=f.id)').get(address).n;return{...this.account(address),scale:SCALE.toString(),fundingWei:FUNDING.toString(),pendingEvents:pending,snapshot:'block-before-funding',transferable:false,fixedRedemptionValue:false};});}
+ balance(address){return this.s.serial(async()=>{await this.scan();await this.accrue(address);const pending=this.s.db.prepare('SELECT COUNT(*) AS n FROM coupon_funding f WHERE NOT EXISTS(SELECT 1 FROM coupon_grants g WHERE g.address=? AND g.eventId=f.id)').get(address).n;return{...this.account(address),...await this.eligibility(address),scale:SCALE.toString(),fundingWei:FUNDING.toString(),pendingEvents:pending,snapshot:'block-before-funding',transferable:false,fixedRedemptionValue:false};});}
  draw(address,count,requestId){return this.s.serial(async()=>{const s=this.s;
   if(![1,5].includes(count)||!/^[a-f0-9]{32}$/.test(requestId||''))reject('Invalid coupon draw');
   let order=s.db.prepare("SELECT * FROM orders WHERE address=? AND kind='coupon' AND requestId=?").get(address,requestId);
   if(order){await s.settle(order.id);return s.get(address,order.id);}
   if(!(await s.config()).enabled)reject('Coupon draws are not open',503);
+  if(!(await this.eligibility(address)).holdingEligible)reject('holdingRequired',403);
   await this.scan();await this.accrue(address);const account=this.account(address),cost=BigInt(count)*SCALE;if(BigInt(account.balance)<cost)reject('Not enough draw credits',409);
   const now=Date.now(),id=require('node:crypto').randomBytes(32).toString('hex'),block=await s.provider.getBlockNumber();
   s.db.exec('BEGIN IMMEDIATE');try{s.db.prepare('UPDATE coupon_accounts SET balance=?,spent=? WHERE address=?').run((BigInt(account.balance)-cost).toString(),(BigInt(account.spent)+cost).toString(),address);
