@@ -1,6 +1,7 @@
 'use strict';
 const {ethers}=require('ethers');
 const policy=require('../dist/reward-policy.js'),SCALE=BigInt(policy.couponScale),FUNDING=BigInt(policy.couponFundingWei);
+const {HolderCredits,distribute}=require('./holder-credits.cjs');
 const fundingABI=new ethers.Interface(['event Funded(address indexed sender,uint256 amount)']);
 const reject=(message,status=400)=>{const e=Error(message);e.status=status;throw e;};
 class CouponStore{
@@ -10,6 +11,9 @@ class CouponStore{
    CREATE TABLE IF NOT EXISTS coupon_accounts(address TEXT PRIMARY KEY,balance TEXT,spent TEXT);
    CREATE TABLE IF NOT EXISTS coupon_debits(orderId TEXT PRIMARY KEY,address TEXT,units TEXT);
    CREATE TABLE IF NOT EXISTS coupon_scan(singleton INTEGER PRIMARY KEY CHECK(singleton=1),block INTEGER);`);
+  const fundingColumns=service.db.prepare('PRAGMA table_info(coupon_funding)').all().map(c=>c.name);
+  if(!fundingColumns.includes('allocation'))service.db.exec('ALTER TABLE coupon_funding ADD COLUMN allocation TEXT');
+  this.holders=new HolderCredits(this);
   const columns=service.db.prepare('PRAGMA table_info(orders)').all().map(c=>c.name);
   if(!columns.includes('kind'))service.db.exec("ALTER TABLE orders ADD COLUMN kind TEXT NOT NULL DEFAULT 'legacy'");
   if(!columns.includes('requestId'))service.db.exec('ALTER TABLE orders ADD COLUMN requestId TEXT');
@@ -31,8 +35,14 @@ class CouponStore{
    for(const log of logs){const id=log.transactionHash+':'+log.index;if(s.db.prepare('SELECT id FROM coupon_funding WHERE id=?').get(id))continue;
     const event=fundingABI.parseLog(log),snapshot=Math.max(0,log.blockNumber-1);let supply=0n;
     if(await s.provider.getCode(s.c.token,snapshot)!=='0x')supply=await this.token.totalSupply({blockTag:snapshot});
-    const amount=event.args.amount,units=supply>0n?amount*SCALE/FUNDING:0n;
-    s.db.prepare('INSERT OR IGNORE INTO coupon_funding VALUES(?,?,?,?,?,?,?)').run(id,log.blockNumber,log.blockHash,snapshot,amount.toString(),units.toString(),supply.toString());
+    const amount=event.args.amount,carry=BigInt(s.db.prepare('SELECT carry FROM credit_policy_state WHERE singleton=1').get().carry);
+    const accumulated=supply>0n?carry+amount:carry,batches=supply>0n?accumulated/FUNDING:0n;
+    const allocation=batches>0n?distribute(await this.holders.snapshot(snapshot),batches):{};
+    const units=batches*20n*SCALE;
+    s.db.exec('BEGIN IMMEDIATE');try{
+     s.db.prepare('INSERT INTO coupon_funding(id,block,blockHash,snapshot,amount,units,supply,allocation) VALUES(?,?,?,?,?,?,?,?)').run(id,log.blockNumber,log.blockHash,snapshot,amount.toString(),units.toString(),supply.toString(),JSON.stringify(allocation));
+     s.db.prepare('UPDATE credit_policy_state SET carry=? WHERE singleton=1').run((supply>0n?accumulated%FUNDING:carry).toString());s.db.exec('COMMIT');
+    }catch(e){s.db.exec('ROLLBACK');throw e;}
    }
    s.db.prepare('UPDATE coupon_scan SET block=? WHERE singleton=1').run(to);cursor=to;
   }
@@ -40,7 +50,9 @@ class CouponStore{
  async accrue(address){const s=this.s;s.db.prepare("INSERT OR IGNORE INTO coupon_accounts VALUES(?,'0','0')").run(address);
   const events=s.db.prepare('SELECT f.* FROM coupon_funding f WHERE NOT EXISTS(SELECT 1 FROM coupon_grants g WHERE g.address=? AND g.eventId=f.id) ORDER BY block,id LIMIT 100').all(address);
   for(const e of events){const block=await s.provider.getBlock(e.block);if(!block||block.hash!==e.blockHash)reject('Funding confirmation changed; operator review required',503);
-   const balance=BigInt(e.supply)>0n?await this.token.balanceOf(address,{blockTag:e.snapshot}):0n,units=BigInt(e.supply)>0n&&balance>=this.minimumHolding()?BigInt(e.units)*balance/BigInt(e.supply):0n;
+   let units;
+   if(e.allocation!==null)units=BigInt(JSON.parse(e.allocation)[address.toLowerCase()]||'0');
+   else{const balance=BigInt(e.supply)>0n?await this.token.balanceOf(address,{blockTag:e.snapshot}):0n;units=BigInt(e.supply)>0n&&balance>=this.minimumHolding()?BigInt(e.units)*balance/BigInt(e.supply):0n;}
    s.db.exec('BEGIN IMMEDIATE');try{const inserted=s.db.prepare('INSERT OR IGNORE INTO coupon_grants VALUES(?,?,?)').run(address,e.id,units.toString()).changes;
     if(inserted){const a=this.account(address);s.db.prepare('UPDATE coupon_accounts SET balance=? WHERE address=?').run((BigInt(a.balance)+units).toString(),address);}s.db.exec('COMMIT');
    }catch(err){s.db.exec('ROLLBACK');throw err;}
@@ -49,7 +61,7 @@ class CouponStore{
  minimumHolding(){return ethers.parseUnits(String(policy.minimumHoldingTokens),this.s.decimals);}
  async eligibility(address){const holding=await this.token.balanceOf(address),minimum=this.minimumHolding();return{holdingRaw:holding.toString(),minimumHoldingRaw:minimum.toString(),minimumHoldingTokens:policy.minimumHoldingTokens,holdingEligible:holding>=minimum};}
  account(address){return this.s.db.prepare('SELECT * FROM coupon_accounts WHERE address=?').get(address)||{balance:'0',spent:'0'};}
- balance(address){return this.s.serial(async()=>{await this.scan();await this.accrue(address);const pending=this.s.db.prepare('SELECT COUNT(*) AS n FROM coupon_funding f WHERE NOT EXISTS(SELECT 1 FROM coupon_grants g WHERE g.address=? AND g.eventId=f.id)').get(address).n;return{...this.account(address),...await this.eligibility(address),...this.scanStatus(),scale:SCALE.toString(),fundingWei:FUNDING.toString(),pendingEvents:pending,snapshot:'block-before-funding',transferable:false,fixedRedemptionValue:false};});}
+ balance(address){return this.s.serial(async()=>{await this.scan();await this.accrue(address);const pending=this.s.db.prepare('SELECT COUNT(*) AS n FROM coupon_funding f WHERE NOT EXISTS(SELECT 1 FROM coupon_grants g WHERE g.address=? AND g.eventId=f.id)').get(address).n;return{...this.account(address),...await this.eligibility(address),...this.scanStatus(),scale:SCALE.toString(),fundingWei:FUNDING.toString(),creditsPerFunding:20,guaranteedTopHolders:10,allocationPolicy:'top10-plus-eligible-proportional-v2',pendingEvents:pending,snapshot:'block-before-funding',transferable:false,fixedRedemptionValue:false};});}
  draw(address,count,requestId){return this.s.serial(async()=>{const s=this.s;
   if(![1,5].includes(count)||!/^[a-f0-9]{32}$/.test(requestId||''))reject('Invalid coupon draw');
   let order=s.db.prepare("SELECT * FROM orders WHERE address=? AND kind='coupon' AND requestId=?").get(address,requestId);

@@ -73,11 +73,11 @@ test('funding issues fractional credits from historical holdings once, and coupo
  assert.equal((await service.config()).reason,'rewardPolicyPending');await assert.rejects(service.create(user.address,1),/Token payments retired/);
  const held=await token.balanceOf(user.address),supply=await token.totalSupply(),otherHeld=await token.balanceOf(other.address);
  await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('0.5')})).wait();
- const first=await service.coupons.balance(user.address),expected=10n*SCALE*held/supply;assert.equal(BigInt(first.balance),expected);
+ const first=await service.coupons.balance(user.address),expected=10n*SCALE+170n*SCALE*held/supply;assert.equal(BigInt(first.balance),expected);
  assert.equal((await service.coupons.balance(user.address)).balance,first.balance);
  await(await token.transfer(other.address,ethers.parseEther('1000'))).wait();
  assert.equal((await service.coupons.balance(user.address)).balance,first.balance);
- const otherCredits=await service.coupons.balance(other.address);assert.equal(BigInt(otherCredits.balance),10n*SCALE*otherHeld/supply);
+ const otherCredits=await service.coupons.balance(other.address);assert.equal(BigInt(otherCredits.balance),10n*SCALE+170n*SCALE*otherHeld/supply);
  await assert.rejects(service.coupons.draw(user.address,1,'7'.repeat(32)),/not open/);service.rewardPolicyApproved=true;
  const tokenBefore=await token.balanceOf(user.address),free=await vault.availableBalance();
  const [a,b]=await Promise.all([service.coupons.draw(user.address,5,'8'.repeat(32)),service.coupons.draw(user.address,5,'8'.repeat(32))]);assert.deepEqual(a,b);assert.equal(a.kind,'coupon');assert.equal(a.tx,null);
@@ -96,7 +96,7 @@ test('10000-token boundary gates historical allocation and new draws without blo
  await(await token.transfer(participant.address,minimum-1n)).wait();await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('0.05')})).wait();
  const low=await service.coupons.balance(participant.address);assert.equal(low.holdingEligible,false);assert.equal(low.balance,'0');assert.equal(low.minimumHoldingRaw,minimum.toString());
  await(await token.transfer(participant.address,1n)).wait();await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('0.05')})).wait();
- const exact=await service.coupons.balance(participant.address);assert.equal(exact.holdingEligible,true);assert.equal(BigInt(exact.balance),10n**18n*minimum/await token.totalSupply());
+ const exact=await service.coupons.balance(participant.address);assert.equal(exact.holdingEligible,true);assert.equal(BigInt(exact.balance),10n**18n+16n*10n**18n*minimum/await token.totalSupply());
  service.db.prepare('UPDATE coupon_accounts SET balance=? WHERE address=?').run('1000000000000000000',participant.address);
  await(await token.connect(participant).transfer(user.address,1n)).wait();
  await assert.rejects(service.coupons.draw(participant.address,1,'a'.repeat(32)),/holdingRequired/);assert.equal(service.coupons.account(participant.address).balance,'1000000000000000000');
@@ -132,3 +132,21 @@ test('prelaunch checks validate the issuer and vault before the token exists wit
 });
 
 test('unconfigured API cannot accept payment',async()=>{api=await apiServer(null,{origin:'http://localhost',port:0});const base='http://127.0.0.1:'+api.address().port;assert.equal((await(await fetch(base+'/api/config')).json()).enabled,false);assert.equal((await fetch(base+'/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,503);});
+
+
+test('ranked allocation guarantees top ten, excludes contracts, locks snapshots and accumulates partial funding',async()=>{
+ const {SCALE}=require('../backend/coupons.cjs');
+ const participants=Array.from({length:12},()=>ethers.Wallet.createRandom().address);
+ for(let i=0;i<participants.length;i++)await(await token.transfer(participants[i],ethers.parseEther(String(10000+i*1000)))).wait();
+ await(await token.transfer(await vault.getAddress(),ethers.parseEther('50000'))).wait();
+ await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('0.02')})).wait();await service.coupons.sync();
+ const partial=service.db.prepare('SELECT * FROM coupon_funding ORDER BY block DESC LIMIT 1').get();assert.equal(partial.units,'0');
+ await(await owner.sendTransaction({to:await vault.getAddress(),value:ethers.parseEther('0.03')})).wait();await service.coupons.sync();
+ const event=service.db.prepare('SELECT * FROM coupon_funding ORDER BY block DESC LIMIT 1').get(),allocation=JSON.parse(event.allocation),snapshot=await service.coupons.holders.snapshot(event.snapshot);
+ const ranked=snapshot.sort((a,b)=>a.balance===b.balance?a.address.localeCompare(b.address):a.balance>b.balance?-1:1);
+ assert.equal(event.units,(20n*SCALE).toString());assert.ok(!allocation[(await vault.getAddress()).toLowerCase()]);
+ for(const h of ranked.slice(0,10))assert.ok(BigInt(allocation[h.address.toLowerCase()])>=SCALE);
+ assert.ok(ranked.slice(10).some(h=>BigInt(allocation[h.address.toLowerCase()])<SCALE));
+ const allocated=Object.values(allocation).reduce((n,x)=>n+BigInt(x),0n);assert.ok(allocated<=20n*SCALE);assert.ok(20n*SCALE-allocated<BigInt(ranked.length));
+ await(await token.transfer(participants[0],ethers.parseEther('500000'))).wait();await service.coupons.sync();assert.equal(service.db.prepare('SELECT allocation FROM coupon_funding WHERE id=?').get(event.id).allocation,event.allocation);
+});

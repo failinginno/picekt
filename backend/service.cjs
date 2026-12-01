@@ -50,7 +50,7 @@ class DrawService {
  }catch{}
   if(this.paymentMode==='coupon'&&this.coupons.scanStatus().scanPending){enabled=false;reason='couponSyncing';}
   if(this.db.prepare("SELECT id FROM orders WHERE tx IS NOT NULL AND status!='ready' LIMIT 1").get()){enabled=false;reason='settlementPending';}
-  return{enabled,reason,...this.c,decimals:this.decimals,paymentMode:this.paymentMode,unitCost:this.paymentMode==='coupon'?'1':'100000',couponFundingWei:'50000000000000000',rewardCalculation:'sequential-remaining',rewardPolicyApproved:this.rewardPolicyApproved,minimumHoldingTokens:10000,weights,rates,randomness:'trusted-server',version:1};}
+  return{enabled,reason,...this.c,decimals:this.decimals,paymentMode:this.paymentMode,unitCost:this.paymentMode==='coupon'?'1':'100000',couponFundingWei:'50000000000000000',creditsPerFunding:20,guaranteedTopHolders:10,allocationPolicy:'top10-plus-eligible-proportional-v2',rewardCalculation:'sequential-remaining',rewardPolicyApproved:this.rewardPolicyApproved,minimumHoldingTokens:10000,weights,rates,randomness:'trusted-server',version:1};}
  async create(address,count){if(this.paymentMode==='coupon')fail('Token payments retired; use draw credits',409);if(![1,5].includes(count))fail('Choose one or five');if(!(await this.config()).enabled)fail('Paid draws unavailable',503);
   // No extra payment while a previous payment/order still needs recovery.
   const block=await this.provider.getBlockNumber();
