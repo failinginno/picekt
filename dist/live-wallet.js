@@ -1,6 +1,7 @@
 'use strict';
 // Production UI: balances always belong to the current BSC account.
 Object.assign(COPY, {
+ footer: ['AURIPACT · SPIRIT COLLECTION','AURIPACT · 精灵收藏','AURIPACT · スピリットコレクション','AURIPACT · 스피릿 컬렉션'],
  liveTokenBalance: ['Token balance','代币余额','トークン残高','토큰 잔액'],
  liveRefresh: ['Refresh balances','刷新余额','残高を更新','잔액 새로고침'],
  liveUnavailable: ['Unavailable','暂不可用','取得できません','조회 불가'],

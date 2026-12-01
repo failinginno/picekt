@@ -7,7 +7,7 @@
 <style>
 :root{
   --bg:#e8e5df;--ink:#141414;--muted:#6f6f6b;
-  --pack:#2b3ff0;
+  --pack:#d8b667;
   --ease-out:cubic-bezier(.23,1,.32,1);
   --spring:linear(0,0.055,0.193,0.378,0.577,0.767,0.93,1.056,1.142,1.19,1.205,1.195,1.167,1.13,1.089,1.05,1.016,0.99,0.972,0.961,0.958,0.96,0.965,0.973,0.981,0.989,0.996,1.002,1.006,1.008,1);
   /* pouch is 0.69:1; cards are 5:7 and a little narrower than the pouch so they fit inside it */
@@ -308,7 +308,7 @@ function enter() {
   window.vaultUI.entering();
   state = 'enter';
   const pool = SKINS.filter(s => s !== skin), st = pack.style;   // never the same colourway twice in a row
-  skin = ['FAN EDITION','#f2ce59']; edition.textContent = skin[0];
+  skin = ['GENESIS','#d8b667']; edition.textContent = skin[0];
   st.setProperty('--pack', skin[1]); light(st);
   path();
   for (const s of body) s.style.clipPath = '';
@@ -962,5 +962,5 @@ const cardBackWarm=new Image();cardBackWarm.src='assets/spirit-card-back-v1.png'
 measure(); enter(); requestAnimationFrame(frame);
 </script>
 
-<script src="live-wallet.js?v=1"></script></body>
+<script src="live-wallet.js?v=2"></script></body>
 </html>
