@@ -352,7 +352,7 @@ function trapFocus(event) {
 }
 window.addEventListener('eip6963:announceProvider', event => {
   const data = event.detail; if (!data?.provider?.request || !data.info?.uuid) return;
-  wallets.set(data.info.uuid, { provider: data.provider, name: String(data.info.name).slice(0, 80) });
+  wallets.set(data.info.uuid, { provider: data.provider, name: String(data.info.name).slice(0, 80), icon: String(data.info.icon||'') });
   if (panel === 'wallet') renderPanel();
 });
 window.dispatchEvent(new Event('eip6963:requestProvider'));
@@ -365,7 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   const legacyProviders = window.ethereum?.providers || (window.ethereum ? [window.ethereum] : []);
   legacyProviders.forEach((provider, index) => {
-    if (![...wallets.values()].some(wallet => wallet.provider === provider)) wallets.set('browser-' + index, { provider, name: provider.isMetaMask ? 'MetaMask' : provider.isTrust ? 'Trust Wallet' : 'Browser wallet' });
+    if (![...wallets.values()].some(wallet => wallet.provider === provider)) wallets.set('browser-' + index, { provider, name: provider.isRabby ? 'Rabby' : provider.isPhantom ? 'Phantom' : provider.isOkxWallet ? 'OKX Wallet' : provider.isTokenPocket ? 'TokenPocket' : provider.isCoinbaseWallet ? 'Coinbase Wallet' : provider.isTrust ? 'Trust Wallet' : provider.isMetaMask ? 'MetaMask' : 'Browser wallet' });
   });
   try { transactions = JSON.parse(localStorage.getItem('prismvia.transactions.v1') || '[]').filter(tx => /^0x[0-9a-f]{64}$/i.test(tx.hash) && Number.isInteger(tx.chainId) && Number.isFinite(tx.at)); } catch { transactions = []; }
   // Legacy prototype hashes are editable demo state, never live wallet data.
