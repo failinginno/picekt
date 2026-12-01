@@ -1,5 +1,6 @@
 /* Public mainnet addresses. No signing secrets belong in this file. */
 window.PRISMVIA_CONFIG = Object.freeze({
+  officialXUrl: 'https://x.com/AURIPACT',
   chainId: 56,
   chainName: 'BNB Smart Chain Mainnet',
   explorerUrl: 'https://bscscan.com',
